@@ -1,7 +1,5 @@
 import datetime
 import enum
-import io
-import json
 import logging
 import math
 import warnings
@@ -11,16 +9,15 @@ import numpy as np
 from pyqtgraph import (LegendItem, mkBrush, mkPen, PlotCurveItem, PlotDataItem, ScatterPlotItem,
                        SpotItem, FillBetweenItem, SignalProxy)
 from pyqtgraph.GraphicsScene.mouseEvents import HoverEvent, MouseClickEvent
+
 from qgis.PyQt.QtCore import QRectF, QMetaObject, QObject
-from qgis.PyQt.QtCore import pyqtSignal, QMimeData, QModelIndex, QSortFilterProxyModel, Qt
+from qgis.PyQt.QtCore import pyqtSignal, QModelIndex, QSortFilterProxyModel, Qt
 from qgis.PyQt.QtGui import QColor, QStandardItem, QStandardItemModel
-from qgis.PyQt.QtWidgets import QApplication
 from qgis.PyQt.QtWidgets import QGraphicsSceneMouseEvent
 from qgis.core import QgsExpression, QgsExpressionContext, QgsExpressionContextScope, QgsExpressionContextUtils, \
     QgsFeature, QgsFeatureRenderer, QgsFeatureRequest, QgsField, QgsMarkerSymbol, QgsProject, QgsProperty, \
     QgsRenderContext, QgsSingleSymbolRenderer, QgsSymbol, QgsVectorLayer, QgsVectorLayerCache
 from qgis.core import QgsSymbolRenderContext
-
 from .spectrallibraryplotitems import SpectralProfilePlotItem, SpectralViewBox
 from .spectrallibraryplotmodelitems import lists_to_numpy_array
 from .spectralprofilecandidates import CUSTOM_PROPERTY_CANDIDATE_FIDs, SpectralProfileCandidates
@@ -1055,10 +1052,13 @@ class SpectralProfilePlotModel(QStandardItemModel):
         :return:
         """
         SELECTED_FEATURES = dict()
-        for item in self.mPlotWidget.spectralProfilePlotDataItems(is_selected=True):
+        for item in self.mPlotWidget.spectralProfilePlotDataItems():
             lid = item.layerID()
             fid = item.featureID()
-            SELECTED_FEATURES[lid] = SELECTED_FEATURES.get(lid, []) + [fid]
+            if item.curveIsSelected():
+                SELECTED_FEATURES[lid] = SELECTED_FEATURES.get(lid, []) + [fid]
+            elif lid not in SELECTED_FEATURES:
+                SELECTED_FEATURES[lid] = []
 
         for lid, fids in SELECTED_FEATURES.items():
             layer = self.project().mapLayer(lid)
@@ -2072,71 +2072,3 @@ class SpectralProfilePlotModel(QStandardItemModel):
     PropertyIndexRole = Qt.ItemDataRole.UserRole + 1
     PropertyDefinitionRole = Qt.ItemDataRole.UserRole + 2
     PropertyRole = Qt.ItemDataRole.UserRole + 3
-
-
-def copy_items(items: List[SpectralProfilePlotDataItem],
-               mode: str = 'json',
-               xUnit: Optional[str] = None):
-    mode = mode.lower()
-    if not (mode in ['json', 'csv', 'excel']):
-        raise AssertionError
-
-    txt = None
-    if mode == 'json':
-
-        data = []
-        for item in items:
-            item: SpectralProfilePlotDataItem
-
-            d = {'x': item.xData.tolist(),
-                 'y': item.yData.tolist(),
-
-                 }
-            data.append(d)
-
-        if xUnit is not None:
-            for item in data:
-                item['xUnit'] = xUnit
-        txt = json.dumps(data, ensure_ascii=False)
-    elif mode in ['csv', 'excel']:
-        # make one big CSV table
-        # sort by x vector
-        pairs = []
-
-        names = []
-        for i, item in enumerate(items):
-            item: SpectralProfilePlotDataItem
-            pairs.append((item.xData, item.yData))
-            name = item.name()
-            if name in [None, '']:
-                name = f'profile_{i + 1}'
-            names.append(name)
-
-        x_values, Y_Values = xy_pair_matrix(pairs)
-
-        ncol = len(items) + 2
-        nrow = len(x_values) + 1
-        arr = np.empty((nrow, ncol), dtype=object)
-        # header
-        arr[0, 0] = 'x'
-        arr[0, 1] = 'x unit'
-        arr[0, 2:] = np.asarray(names)
-        arr[1:, 0] = x_values
-        arr[1:, 1] = xUnit
-        arr[1:, 2:] = Y_Values
-
-        arr = np.where(np.equal(arr, None), '', arr)
-        arr = np.where(arr == np.nan, '', arr)
-        output = io.StringIO()
-
-        delimiter = {'excel': '\t',
-                     'csv': ','}[mode]
-        np.savetxt(output, arr, fmt='%s', delimiter=delimiter)
-
-        # Get the CSV-formatted string
-        txt = output.getvalue()
-
-    if txt:
-        md = QMimeData()
-        md.setText(txt)
-        QApplication.clipboard().setMimeData(md)
