@@ -86,18 +86,9 @@ class LayerFieldDialogTests(TestCase):
         self.assertFalse(d.mFieldComboBox.isVisible())
         d.setWindowTitle('Select Raster Layer')
 
-        if TestCase.runsInCI():
-            self.showGui(d)
-
-        else:
-            # if d.exec() == d.Accepted:
-            #    print(f'Accepted: {d.layer()} {d.field()}')
-            # else:
-            #     print(f'Canceled: {d.layer()} {d.field()}')
-            pass
+        self.showGui(d)
 
     def test_layerfield_widget(self):
-
         layers = [
             TestObjects.createVectorLayer(name='vl'),
             TestObjects.createRasterLayer(name='r1', nb=1),

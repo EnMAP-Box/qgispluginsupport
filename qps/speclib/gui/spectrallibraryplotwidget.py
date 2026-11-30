@@ -1,6 +1,10 @@
+import io
+import json
 import re
 import warnings
 from typing import List, Optional, Union
+
+import numpy as np
 
 from qgis.PyQt.QtCore import pyqtSignal, QAbstractItemModel, QItemSelectionModel, QMimeData, QModelIndex, \
     QRect, QSize, QSortFilterProxyModel, Qt, QMetaType
@@ -13,16 +17,16 @@ from qgis.PyQt.QtWidgets import QLineEdit
 from qgis.core import QgsApplication, QgsField, QgsMapLayerProxyModel, QgsProject, QgsRasterLayer, \
     QgsSettings, QgsVectorLayer, QgsMapLayer
 from qgis.gui import QgsFilterLineEdit
-from .spectrallibraryplotitems import SpectralProfilePlotWidget
+from .spectrallibraryplotitems import SpectralProfilePlotWidget, SpectralProfilePlotDataItem
 from .spectrallibraryplotmodelitems import PlotStyleItem, ProfileVisualizationGroup, PropertyItem, \
     PropertyItemBase, PropertyItemGroup, PropertyLabel, RasterRendererGroup
 from .spectrallibraryplotunitmodels import SpectralProfilePlotXAxisUnitWidgetAction
-from .spectralprofileplotmodel import copy_items, SpectralProfilePlotModel, SpectralProfilePlotModelProxyModel
+from .spectralprofileplotmodel import SpectralProfilePlotModel, SpectralProfilePlotModelProxyModel
 from .. import speclibUiPath
 from ..core import profile_field_list
 from ...models import SettingsModel
 from ...plotstyling.plotstyling import PlotStyle, PlotWidgetStyle
-from ...utils import loadUi, SelectMapLayerDialog
+from ...utils import loadUi, SelectMapLayerDialog, xy_pair_matrix
 
 
 class SpectralProfilePlotView(QTreeView):
@@ -504,29 +508,71 @@ class SpectralLibraryPlotWidget(QWidget):
     def populateProfilePlotContextMenu(self, menu_list: list):
 
         items = list(self.plotWidget().spectralProfilePlotDataItems(is_selected=True))
-        n = len(items)
+        n_profiles = len(items)
+
+        # n_features = len({item.featureID() for item in items})
+
+        def clear_selection(*args, **kwargs):
+            for item in self.plotWidget().spectralProfilePlotDataItems():
+                item.setCurveIsSelected(False)
+            self.mPlotModel._updateFeatureSelectionFromCurves()
+
+        def invert_selection(*args, **kwargs):
+            for item in self.plotWidget().spectralProfilePlotDataItems():
+                item.setCurveIsSelected(not item.curveIsSelected())
+            self.mPlotModel._updateFeatureSelectionFromCurves()
+
+        m = QMenu('Selection...')
+        m.setToolTipsVisible(True)
+
+        a = m.addAction('Clear')
+        a.setToolTip('Clear the profile selection')
+        a.triggered.connect(clear_selection)
+
+        a = m.addAction('Invert')
+        a.setToolTip('Invert the profile selection')
+        a.triggered.connect(invert_selection)
+
+        menu_list.append(m)
 
         m = QMenu('Copy ...')
         m.setToolTipsVisible(True)
-        m.setEnabled(n > 0)
-        if n > 0:
+        m.setEnabled(n_profiles > 0)
+        if n_profiles > 0:
             x_unit = self.plotWidget().xAxis().unit()
 
             a = m.addAction('JSON')
-            a.setToolTip(f'Copy {n} selected profile(s) as JSON')
+            a.setToolTip('Copy selected profile(s) as JSON')
             a.setIcon(QIcon(r':/images/themes/default/mIconFieldJson.svg'))
 
             a.triggered.connect(lambda *args, xu=x_unit, itm=items: copy_items(itm, 'json', xUnit=x_unit))
 
             a = m.addAction('CSV')
             a.setIcon(QIcon(r':/qps/ui/icons/speclib_copy.svg'))
-            a.setToolTip(f'Copy {n} selected profile(s) in CSV format')
+            a.setToolTip('Copy selected profile(s) in CSV format')
             a.triggered.connect(lambda *args, xu=x_unit, itm=items: copy_items(itm, 'csv', xUnit=x_unit))
 
             a = m.addAction('EXCEL')
             a.setIcon(QIcon(r':/qps/ui/icons/speclib_copy.svg'))
-            a.setToolTip(f'Copy {n} selected profile(s) in CSV format with tab delimiter')
+            a.setToolTip('Copy selected profile(s) in CSV format with tab delimiter')
             a.triggered.connect(lambda *args, xu=x_unit, itm=items: copy_items(itm, 'excel', xUnit=x_unit))
+
+        menu_list.append(m)
+
+        m = QMenu('Delete...')
+        m.setToolTipsVisible(True)
+        m.setEnabled(n_profiles > 0)
+        if n_profiles > 0:
+            a: QAction = m.addAction('Selected profiles')
+            a.setToolTip('Delete the values of selected profiles. Attribute values are set to NULL.'
+                         '<br><emph>Requires that the vector layer is in edit mode</emph>')
+            a.triggered.connect(lambda *arg, _items=items, _p=self.project(): delete_profiles(_items, _p))
+
+            a: QAction = m.addAction('Selected profile features')
+            a.setToolTip('Delete the vector feature related to selected profiles'
+                         '<br><b>Warning: this will delete entire features</b>'
+                         '<br><emph>Requires that the vector layer is in edit mode</emph>')
+            a.triggered.connect(lambda *arg, _items=items, _p=self.project(): delete_features(_items, _p))
 
         menu_list.append(m)
         # update current renderer
@@ -792,3 +838,104 @@ class SpectralLibraryPlotWidget(QWidget):
 
     def setFilter(self, pattern: str):
         self.mProxyModel.setFilterWildcard(pattern)
+
+
+def delete_profiles(items: List[SpectralProfilePlotDataItem], project: QgsProject):
+    BY_LAYER = dict()
+    for item in items:
+        lid = item.layerID()
+        fid = item.featureID()
+        field = item.field()
+        k = (lid, field)
+        feature_ids = BY_LAYER.get(k, set())
+        feature_ids.add(fid)
+        BY_LAYER[k] = feature_ids
+    for (lid, field), feature_ids in BY_LAYER.items():
+        lyr = project.mapLayer(lid)
+        if isinstance(lyr, QgsVectorLayer) and lyr.isValid() and lyr.isEditable():
+            field_idx = lyr.fields().lookupField(field)
+            if field_idx > -1:
+                for fid in feature_ids:
+                    lyr.changeAttributeValue(fid, field_idx, None)
+
+
+def delete_features(items: List[SpectralProfilePlotDataItem], project: QgsProject):
+    BY_LAYER = dict()
+    for item in items:
+        lid = item.layerID()
+        fid = item.featureID()
+        feature_ids = BY_LAYER.get(lid, set())
+        feature_ids.add(fid)
+        BY_LAYER[lid] = feature_ids
+    for lid, feature_ids in BY_LAYER.items():
+        lyr = project.mapLayer(lid)
+        if isinstance(lyr, QgsVectorLayer) and lyr.isValid() and lyr.isEditable():
+            lyr.deleteFeatures(list(feature_ids))
+
+
+def copy_items(items: List[SpectralProfilePlotDataItem],
+               mode: str = 'json',
+               xUnit: Optional[str] = None):
+    mode = mode.lower()
+    if not (mode in ['json', 'csv', 'excel']):
+        raise AssertionError
+
+    txt = None
+    if mode == 'json':
+
+        data = []
+        for item in items:
+            item: SpectralProfilePlotDataItem
+
+            d = {'x': item.xData.tolist(),
+                 'y': item.yData.tolist(),
+
+                 }
+            data.append(d)
+
+        if xUnit is not None:
+            for item in data:
+                item['xUnit'] = xUnit
+        txt = json.dumps(data, ensure_ascii=False)
+    elif mode in ['csv', 'excel']:
+        # make one big CSV table
+        # sort by x vector
+        pairs = []
+
+        names = []
+        for i, item in enumerate(items):
+            item: SpectralProfilePlotDataItem
+            pairs.append((item.xData, item.yData))
+            name = item.name()
+            if name in [None, '']:
+                name = f'profile_{i + 1}'
+            names.append(name)
+
+        x_values, Y_Values = xy_pair_matrix(pairs)
+
+        ncol = len(items) + 2
+        nrow = len(x_values) + 1
+        arr = np.empty((nrow, ncol), dtype=object)
+        # header
+        arr[0, 0] = 'x'
+        arr[0, 1] = 'x unit'
+        arr[0, 2:] = np.asarray(names)
+        arr[1:, 0] = x_values
+        arr[1:, 1] = xUnit
+        arr[1:, 2:] = Y_Values
+
+        arr = np.where(np.equal(arr, None), '', arr)
+        arr = np.where(arr == np.nan, '', arr)
+        output = io.StringIO()
+
+        delimiter = {'excel': '\t',
+                     'csv': ','}[mode]
+        np.savetxt(output, arr, fmt='%s', delimiter=delimiter)
+
+        # Get the CSV-formatted string
+        txt = output.getvalue()
+
+    if txt:
+        md = QMimeData()
+        md.setText(txt)
+        QApplication.clipboard().setMimeData(md)

@@ -6,6 +6,7 @@ import unittest
 import numpy as np
 from osgeo import gdal
 from pyqtgraph import InfiniteLine
+
 from qgis.PyQt.QtCore import QEvent, QPointF, Qt, QMetaType
 from qgis.PyQt.QtGui import QColor, QMouseEvent, QPen
 from qgis.PyQt.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
@@ -16,7 +17,6 @@ from qgis.core import (
     QgsMultiBandColorRenderer, QgsNullSymbolRenderer, QgsProject, QgsProperty, QgsReadWriteContext, QgsRenderContext,
     QgsRendererCategory, QgsRendererRange, QgsSingleBandGrayRenderer, QgsSingleSymbolRenderer, QgsVectorLayer)
 from qgis.gui import QgsMapCanvas
-
 from qps import DIR_REPO, initAll
 from qps.plotstyling.plotstyling import MarkerSymbol, PlotStyle
 from qps.speclib.core import create_profile_field, profile_field_list, profile_field_names, profile_fields
@@ -28,10 +28,10 @@ from qps.speclib.gui.spectrallibraryplotitems import (
 from qps.speclib.gui.spectrallibraryplotmodelitems import (
     PlotStyleItem, ProfileVisualizationGroup, RasterRendererGroup,
     SpectralProfileColorPropertyWidget)
-from qps.speclib.gui.spectrallibraryplotwidget import SpectralLibraryPlotWidget
+from qps.speclib.gui.spectrallibraryplotwidget import SpectralLibraryPlotWidget, copy_items
 from qps.speclib.gui.spectrallibrarywidget import SpectralLibraryWidget
 from qps.speclib.gui.spectralprofilecandidates import SpectralProfileCandidates
-from qps.speclib.gui.spectralprofileplotmodel import copy_items, SpectralProfilePlotModel, STATS_FUNCTIONS
+from qps.speclib.gui.spectralprofileplotmodel import SpectralProfilePlotModel, STATS_FUNCTIONS
 from qps.testing import start_app, TestCase, TestObjects
 from qps.unitmodel import BAND_INDEX, BAND_NUMBER
 from qps.utils import file_search, nextColor, parseWavelength, writeAsVectorFormat
