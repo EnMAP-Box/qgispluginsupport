@@ -7,16 +7,17 @@
     {"arg":"p2", "description":"field to load existing spectral profile data from"},
     {"arg":"pN", "description":"field to load existing spectral profile data from"},
     {"arg":"expression","description":"python expression to modify profile data"},
-    {"arg":"format","description":"output format: <code>bytes</code>, <code>text</code> or <code>map</code>"}
+    {"arg":"format",
+      "description":"output format: <code>bytes</code>, <code>text</code> or <code>map</code>. Default is the data type of the first input field."}
   ],
   "examples": [
-  { "expression":"spectralMath('x,y=[1,2,3],[20,30,25]')",
-    "returns":"Create a new profile with x and y values" },
+  { "expression":"spectral_math('x,y=[1,2,3],[20,30,25]')",
+    "returns":"Create a new profile with x and y values defined in Python code." },
 
-  { "expression":"spectralMath(\"profile\",'y*=2',)",
-    "returns":"Multiply the profile values by 2" },
+  { "expression":"spectral_math(\"profile\",'y*=2',)",
+    "returns":"Multiply the profile values from field <i>profile</i> by 2" },
 
-  { "expression":"spectralMath(\"wref\",\"radiance\",'y=y2/y1',)",
+  { "expression":"spectral_math(\"wref\",\"radiance\",'y=y2/y1',)",
     "returns":"Calculate the reflectance profile by dividing the measured radiance with its white reference profile" }
   ]
 }
