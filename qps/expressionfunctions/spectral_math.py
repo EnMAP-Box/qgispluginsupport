@@ -19,7 +19,7 @@ class SpectralMath(QgsExpressionFunction):
 
     def __init__(self):
         args = [
-            QgsExpressionFunction.Parameter('p1', optional=False),
+            QgsExpressionFunction.Parameter('p1', optional=True),
             QgsExpressionFunction.Parameter('p2', optional=True),
             QgsExpressionFunction.Parameter('pN', optional=True),
             QgsExpressionFunction.Parameter('expression', optional=False, isSubExpression=True),
