@@ -523,6 +523,65 @@ class SpectralProcessingTests(TestCase):
 
         self.assertTrue(len(model) == 0)
 
+    def test_remove_sources(self):
+
+        lyr1 = TestObjects.createRasterLayer(nb=2, ns=5, nl=5)
+        lyr2 = TestObjects.createRasterLayer(nb=25, ns=5, nl=5)
+        pt1 = SpatialPoint.fromPixelPosition(lyr1, 0.5, 0.5)
+        pt2 = SpatialPoint.fromPixelPosition(lyr1, 1.5, 1.5)
+
+        for pt in [pt1, pt2]:
+            self.assertTrue(lyr1.extent().contains(pt))
+
+        model = SpectralProfileSourceModel()
+        self.assertTrue(len(model) == 0)
+
+        src1 = StandardLayerProfileSource(lyr1)
+        src2 = StandardLayerProfileSource(lyr2)
+        canvas = QgsMapCanvas()
+        canvas.setLayers([lyr2])
+        canvas.zoomToFullExtent()
+        src3 = MapCanvasLayerProfileSource(canvas)
+        src4 = MapCanvasLayerProfileSource(canvas)
+
+        def refill():
+            model.addSources([src1, src2, src3, src4])
+            self.assertEqual(len(model), 3)
+            self.assertTrue(src1 in model)
+            self.assertTrue(src2 in model)
+            self.assertTrue(src3 in model)
+
+        refill()
+
+        # remove single source
+        result = model.removeSources(src2)
+        for s in [src2]:
+            self.assertTrue(s not in model)
+            self.assertTrue(s in result)
+
+        refill()
+
+        result = model.removeSources(src1.layer())
+        for s in [src1]:
+            self.assertTrue(s not in model)
+            self.assertTrue(s in result)
+
+        refill()
+        result = model.removeSources([src1.layer().source(),
+                                      src2.layer().source()])
+        for s in [src1, src2]:
+            self.assertTrue(s not in model)
+            self.assertTrue(s in result)
+
+        refill()
+        vl = TestObjects.createVectorLayer()
+        result = model.removeSources(vl)
+        self.assertListEqual(result, [])
+        for s in [src1, src2, src3]:
+            self.assertTrue(s in model)
+
+        self.assertEqual(len(model), 3)
+
     def test_find_source(self):
 
         lyr1 = TestObjects.createRasterLayer(nb=2, ns=5, nl=5)

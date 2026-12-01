@@ -10,6 +10,7 @@ from typing import Any, Dict, Iterable, Iterator, List, Set, Tuple, Union, Optio
 
 import numpy as np
 from numpy import nan
+
 from qgis.PyQt.QtCore import (
     NULL, QAbstractListModel, QItemSelection, QModelIndex, QObject, QRect, QRectF, QSize,
     QSortFilterProxyModel, Qt, pyqtSignal, QMetaType)
@@ -29,7 +30,6 @@ from qgis.core import QgsProject, QgsMapLayerModel
 from qgis.gui import (
     QgsColorButton, QgsDockWidget, QgsDoubleSpinBox, QgsFieldExpressionWidget, QgsFilterLineEdit,
     QgsMapCanvas)
-
 from .spectrallibrarylistmodel import SpectralLibraryListModel
 from .spectrallibrarywidget import SpectralLibraryWidget
 from .spectralprofilecandidates import SpectralProfileCandidates
@@ -598,7 +598,7 @@ class SpectralProfileSourceModel(QAbstractListModel):
     def sources(self) -> List[SpectralProfileSource]:
         return [s for s in self[:] if isinstance(s, SpectralProfileSource)]
 
-    def addSources(self, sources: List[SpectralProfileSource]) -> List[SpectralProfileSource]:
+    def addSources(self, sources: SpectralProfileSource | List[SpectralProfileSource]) -> List[SpectralProfileSource]:
         """
         Adds sources to collect spectral profiles from
         :param sources:
@@ -676,7 +676,7 @@ class SpectralProfileSourceModel(QAbstractListModel):
 
     def removeSources(
         self,
-        sources: Union[SpectralProfileSource, List[SpectralProfileSource]]
+        sources: Union[str, QgsRasterLayer, SpectralProfileSource, List[str | QgsRasterLayer | SpectralProfileSource]]
     ) -> List[SpectralProfileSource]:
         if not isinstance(sources, Iterable):
             sources = [sources]
