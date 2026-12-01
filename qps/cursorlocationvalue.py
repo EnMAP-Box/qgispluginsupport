@@ -35,6 +35,7 @@ from qgis.PyQt.QtWidgets import QMenu, QApplication, QDockWidget
 from qgis.core import QgsCoordinateReferenceSystem, QgsWkbTypes, QgsField, QgsFeature, \
     QgsMapLayer, QgsVectorLayer, QgsRasterLayer, QgsPointXY, QgsRectangle, QgsTolerance, \
     QgsFeatureRequest, QgsRasterBlock, QgsPalettedRasterRenderer, QgsRaster
+from qgis.core import QgsGeometry
 from qgis.core import QgsRasterDataProvider
 from qgis.gui import QgsMapCanvas
 
@@ -523,20 +524,21 @@ class CursorLocationInfoDock(QDockWidget):
 
                 # searchRadius = QgsTolerance.toleranceInMapUnits(1, lyr, self.mCanvas.mapRenderer(),
                 # QgsTolerance.Pixels)
-                searchRadius = QgsTolerance.toleranceInMapUnits(1, lyr, self.mCanvases[0].mapSettings(),
-                                                                QgsTolerance.UnitType.Pixels)
-                # searchRadius = QgsTolerance.defaultTolerance(lyr, self.mCanvas.mapSettings()) searchRadius =
-                # QgsTolerance.toleranceInProjectUnits(1, self.mCanvas.mapRenderer(), QgsTolerance.Pixels)
-                searchRect = QgsRectangle()
-                searchRect.setXMinimum(pointLyr.x() - searchRadius)
-                searchRect.setXMaximum(pointLyr.x() + searchRadius)
-                searchRect.setYMinimum(pointLyr.y() - searchRadius)
-                searchRect.setYMaximum(pointLyr.y() + searchRadius)
+                mapSettings = self.mCanvases[0].mapSettings()
+                # searchRadius0 = QgsTolerance.toleranceInMapUnits(1, lyr, mapSettings,
+                #                                                 QgsTolerance.UnitType.Pixels)
+                searchRadius = QgsTolerance.vertexSearchRadius(lyr, mapSettings)
+                # searchRadius1 = QgsTolerance.vertexSearchRadius(mapSettings)
 
                 flags = QgsFeatureRequest.Flag.ExactIntersect
-                features = lyr.getFeatures(QgsFeatureRequest()
-                                           .setFilterRect(searchRect)
-                                           .setFlags(flags))
+                request = QgsFeatureRequest()
+                # request.setDestinationCrs(pointLyr.crs())
+                request.setDistanceWithin(QgsGeometry.fromPointXY(pointLyr), searchRadius)
+                request.setFlags(flags)
+                features = lyr.getFeatures(request)
+                # features = lyr.getFeatures(QgsFeatureRequest()
+                #                           .setFilterRect(searchRect)
+                #                           .setFlags(flags))
                 feature = QgsFeature()
                 s = VectorValueSet(lyr.source(), pointLyr)
                 while features.nextFeature(feature):
