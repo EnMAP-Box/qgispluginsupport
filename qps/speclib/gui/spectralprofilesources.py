@@ -642,7 +642,10 @@ class SpectralProfileSourceModel(QAbstractListModel):
         else:
             return QModelIndex()
 
-    def findSource(self, source: Union[SpectralProfileSource, QgsRasterLayer, str]) -> SpectralProfileSource:
+    def findSource(
+        self,
+        source: Union[SpectralProfileSource, QgsRasterLayer, str]
+    ) -> SpectralProfileSource | None:
         """
         Tries to find a stored SpectralProfileSource related that matches the source arguments
         Parameters
@@ -661,7 +664,14 @@ class SpectralProfileSourceModel(QAbstractListModel):
                     if isinstance(s, StandardLayerProfileSource):
                         if s.layer() == source or s.layer().source == source:
                             return s
-
+        elif isinstance(source, QgsRasterLayer):
+            for s in self.sources():
+                if isinstance(s, StandardLayerProfileSource) and s.layer() == source:
+                    return s
+        elif isinstance(source, str):
+            for s in self.sources():
+                if isinstance(s, StandardLayerProfileSource) and s.layer().source() == source:
+                    return s
         return None
 
     def removeSources(

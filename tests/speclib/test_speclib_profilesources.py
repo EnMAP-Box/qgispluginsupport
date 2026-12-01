@@ -523,6 +523,37 @@ class SpectralProcessingTests(TestCase):
 
         self.assertTrue(len(model) == 0)
 
+    def test_find_source(self):
+
+        lyr1 = TestObjects.createRasterLayer(nb=2, ns=5, nl=5)
+        lyr2 = TestObjects.createRasterLayer(nb=25, ns=5, nl=5)
+        pt1 = SpatialPoint.fromPixelPosition(lyr1, 0.5, 0.5)
+        pt2 = SpatialPoint.fromPixelPosition(lyr1, 1.5, 1.5)
+
+        for pt in [pt1, pt2]:
+            self.assertTrue(lyr1.extent().contains(pt))
+
+        model = SpectralProfileSourceModel()
+        self.assertTrue(len(model) == 0)
+
+        src1 = StandardLayerProfileSource(lyr1)
+        src2 = StandardLayerProfileSource(lyr2)
+        canvas = QgsMapCanvas()
+        canvas.setLayers([lyr2])
+        canvas.zoomToFullExtent()
+        src3 = MapCanvasLayerProfileSource(canvas)
+        src4 = MapCanvasLayerProfileSource(canvas)
+        model.addSources([src1, src1, src2, src3, src4])
+        self.assertEqual(len(model), 3)
+
+        self.assertEqual(model.findSource(src1), src1)
+        self.assertEqual(model.findSource(lyr1), src1)
+        self.assertEqual(model.findSource(lyr1.source()), src1)
+
+        self.assertEqual(model.findSource(src2), src2)
+        self.assertEqual(model.findSource(lyr2), src2)
+        self.assertEqual(model.findSource(lyr2.source()), src2)
+
     def test_kernelSampling(self):
 
         aggregations = [ProfileSamplingMode.NO_AGGREGATION,
