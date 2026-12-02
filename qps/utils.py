@@ -52,6 +52,7 @@ from osgeo.ogr import OFSTBoolean, OFSTNone, OFTBinary, OFTDate, OFTDateTime, OF
     OFTString, \
     OFTStringList, OFTTime
 from osgeo.osr import SpatialReference
+
 from qgis.PyQt import uic
 from qgis.PyQt.QtCore import NULL, QByteArray, QDirIterator, QObject, QPoint, QPointF, QRect, Qt, QUrl, \
     QMetaType
@@ -77,7 +78,6 @@ from qgis.core import (QgsExpressionContextScope, QgsExpressionContext,
                        QgsFeatureRenderer, QgsSingleSymbolRenderer,
                        QgsMarkerSymbol, QgsExpressionContextUtils, QgsRenderContext, QgsSymbol, QgsProcessing)
 from qgis.gui import QgisInterface, QgsDialog, QgsGui, QgsMapCanvas, QgsMapLayerComboBox, QgsMessageViewer
-
 from .qgsrasterlayerproperties import QgsRasterLayerSpectralProperties
 from .unitmodel import UnitLookup, UnitConverterFunctionModel
 
@@ -2535,7 +2535,7 @@ class SpatialPoint(QgsPointXY):
         return SpatialPoint(crs, point)
 
     @staticmethod
-    def fromMapCanvasCenter(mapCanvas: QgsMapLayer):
+    def fromMapCanvasCenter(mapCanvas: QgsMapCanvas):
         crs = mapCanvas.mapSettings().destinationCrs()
         return SpatialPoint(crs, mapCanvas.center())
 
