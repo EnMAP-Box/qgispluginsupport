@@ -12,9 +12,13 @@ __author__ = 'benjamin.jakimow@geo.hu-berlin.de'
 
 import unittest
 
+from qgis.PyQt.QtGui import QColor
+from qgis.PyQt.QtWidgets import QWidget, QHBoxLayout
 from qgis.core import QgsCoordinateReferenceSystem, QgsProject, QgsRectangle
 from qgis.gui import QgsMapCanvas
-from qps.crosshair.crosshair import CrosshairMapCanvasItem, CrosshairStyle
+from qgis.gui import QgsMapToolPan
+from qps.crosshair.crosshair import CrosshairMapCanvasItem, CrosshairStyle, CrosshairWidget
+from qps.maptools import CursorLocationMapTool
 from qps.testing import TestCase, TestObjects, start_app
 from qps.utils import SpatialPoint
 
@@ -38,10 +42,11 @@ class CrosshairTests(TestCase):
         item = CrosshairMapCanvasItem(refCanvas)
 
         self.assertIsInstance(item, CrosshairMapCanvasItem)
-        item.setRasterGridLayer(lyr)
+        item.setRasterGridLayer(lyr2)
         item.setPosition(SpatialPoint.fromMapCanvasCenter(refCanvas))
         item.setVisibility(True)
         style = CrosshairStyle()
+        style.setColor(QColor('blue'))
         self.assertIsInstance(style, CrosshairStyle)
 
         style.setVisibility(True)
@@ -90,6 +95,58 @@ class CrosshairTests(TestCase):
         lyr.willBeDeleted.emit()
         lyr2.willBeDeleted.emit()
         self.assertTrue(mc.rasterGridLayer() is None)
+
+    def test_crosshair_dialog(self):
+        lyr = TestObjects.createRasterLayer()
+        project = QgsProject()
+        project.addMapLayer(lyr)
+
+        canvas = QgsMapCanvas()
+        canvas.setLayers([lyr])
+        canvas.setDestinationCrs(lyr.crs())
+        canvas.zoomToFullExtent()
+
+        class ME(CrosshairMapCanvasItem):
+            pass
+
+            def paint(self, *args, **kwargs):
+                super().paint(*args, **kwargs)
+
+        mt0 = QgsMapToolPan(canvas)
+        canvas.setMapTool(mt0)
+        canvas_item = ME(canvas)
+        canvas_item.setRasterGridLayer(lyr)
+        canvas_item.setVisibility(True)
+        canvas_item.setPosition(SpatialPoint.fromPixelPosition(lyr, 2, 3))
+
+        style = canvas_item.crosshairStyle()
+        style.setColor(QColor('blue'))
+        canvas_item.setCrosshairStyle(style)
+        canvas.update()
+
+        def onLocationChanged(crs, point):
+            canvas_item.setPosition(point)
+            pass
+
+        mt = CursorLocationMapTool(canvas)
+        mt.sigLocationRequest.connect(onLocationChanged)
+        canvas.setMapTool(mt)
+
+        cw = CrosshairWidget()
+        cw.setCanvasColor(canvas.backgroundBrush().color())
+        cw.setCrosshairStyle(cw.crosshairStyle())
+
+        def onStyleChanged(style: CrosshairStyle):
+            canvas_item.setCrosshairStyle(style)
+
+        cw.sigCrosshairStyleChanged.connect(onStyleChanged)
+        layout = QHBoxLayout()
+        layout.addWidget(canvas)
+        layout.addWidget(cw)
+        w = QWidget()
+        w.setLayout(layout)
+
+        self.showGui(w)
 
 
 if __name__ == "__main__":
