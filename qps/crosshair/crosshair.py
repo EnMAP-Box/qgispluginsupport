@@ -27,6 +27,7 @@
     along with this software. If not, see <https://www.gnu.org/licenses/>.
 ***************************************************************************
 """
+import json
 import math
 from pathlib import Path
 from typing import Union, Optional
@@ -59,6 +60,62 @@ class CrosshairStyle(object):
         self.mShowPixelBorder: bool = True
         self.mShowDistanceMarker: bool = True
         self.mShowDistanceLabel: bool = True
+
+    def asMap(self) -> dict:
+
+        d = {'color': self.mColor.name(),
+             'thickness': self.mThickness,
+             'margin': self.mMargin,
+             'gap': self.mGap,
+             'dot_size': self.mDotSize,
+             'show': self.mShow,
+             'show_dot': self.mShowDot,
+             'show_pixel_border': self.mShowPixelBorder,
+             'show_distance_marker': self.mShowDistanceMarker,
+             'show_distance_label': self.mShowDistanceLabel,
+             }
+        return d
+
+    def __eq__(self, value: object) -> bool:
+        if not isinstance(value, CrosshairStyle):
+            return False
+        for k, v in self.__dict__.items():
+            if k.startswith('_'):
+                continue
+            if v != value.__dict__[k]:
+                return False
+
+        return True
+
+    def asJson(self) -> str:
+        return json.dumps(self.asMap())
+
+    @classmethod
+    def fromMap(self, d: dict) -> 'CrosshairStyle':
+
+        style = CrosshairStyle()
+        if 'color' in d:
+            style.setColor(QColor(d['color']))
+        if 'thickness' in d:
+            style.setThickness(int(d['thickness']))
+        if 'margin' in d:
+            style.setMargin(int(d['margin']))
+        if 'gap' in d:
+            style.setGap(int(d['gap']))
+        if 'dot_size' in d:
+            style.setDotSize(d['dot_size'])
+        if 'show' in d:
+            style.mShow = d['show']
+        if 'show_dot' in d:
+            style.setShowDot(d['show_dot'])
+        if 'show_pixel_border' in d:
+            style.setShowPixelBorder(d['show_pixel_border'])
+        if 'show_distance_marker' in d:
+            style.setShowDistanceMarker(d['show_distance_marker'])
+        if 'show_distance_label' in d:
+            style.setShowDistanceMarker(d['show_distance_label'])
+
+        return style
 
     def setColor(self, color: Union[str, QColor]):
         """

@@ -10,6 +10,7 @@
 
 __author__ = 'benjamin.jakimow@geo.hu-berlin.de'
 
+import json
 import unittest
 
 from qgis.PyQt.QtGui import QColor
@@ -96,6 +97,28 @@ class CrosshairTests(TestCase):
         lyr2.willBeDeleted.emit()
         self.assertTrue(mc.rasterGridLayer() is None)
 
+    def test_serialize_style(self):
+        style1 = CrosshairStyle()
+
+        style1.setColor(QColor('green'))
+        style1.setMargin(12)
+        style1.setVisibility(False)
+        style1.setDotSize(7)
+        style1.setGap(3)
+
+        d1 = style1.asMap()
+        self.assertIsInstance(d1, dict)
+
+        s1 = style1.asJson()
+        self.assertIsInstance(s1, str)
+
+        d2 = json.loads(s1)
+        self.assertIsInstance(d2, dict)
+        self.assertDictEqual(d1, d2)
+        style2 = CrosshairStyle.fromMap(d2)
+
+        self.assertEqual(style2, style1)
+
     def test_crosshair_dialog(self):
         lyr = TestObjects.createRasterLayer()
         project = QgsProject()
@@ -106,15 +129,9 @@ class CrosshairTests(TestCase):
         canvas.setDestinationCrs(lyr.crs())
         canvas.zoomToFullExtent()
 
-        class ME(CrosshairMapCanvasItem):
-            pass
-
-            def paint(self, *args, **kwargs):
-                super().paint(*args, **kwargs)
-
         mt0 = QgsMapToolPan(canvas)
         canvas.setMapTool(mt0)
-        canvas_item = ME(canvas)
+        canvas_item = CrosshairMapCanvasItem(canvas)
         canvas_item.setRasterGridLayer(lyr)
         canvas_item.setVisibility(True)
         canvas_item.setPosition(SpatialPoint.fromPixelPosition(lyr, 2, 3))
