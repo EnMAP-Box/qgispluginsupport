@@ -33,13 +33,13 @@ from pathlib import Path
 from typing import Union, Optional
 
 import numpy as np
-
 from qgis.PyQt.QtCore import pyqtSignal, QLineF, QPointF, Qt, QRectF, QSizeF
 from qgis.PyQt.QtGui import QFont, QColor, QPen, QBrush, QPolygonF, QFontMetrics
 from qgis.PyQt.QtWidgets import QHBoxLayout, QPushButton, QDialogButtonBox, QDialog, QWidget
 from qgis.core import QgsRectangle, QgsCoordinateReferenceSystem, QgsPointXY, QgsDistanceArea, QgsRasterLayer
 from qgis.core import QgsUnitTypes, QgsCoordinateTransform, Qgis, QgsCsException
 from qgis.gui import QgsMapCanvas, QgsDialog, QgsMapCanvasItem
+
 from ..utils import loadUi
 
 
@@ -559,7 +559,7 @@ class CrosshairWidget(QWidget):
 
     def copyCanvas(self, mapCanvas: QgsMapCanvas):
         """
-        Copys layers,crs, extent and background color
+        Copy layers, crs, extent and background color to the internal map canvas that is used for preview.
         :param mapCanvas:
         :return:
         """
@@ -573,17 +573,6 @@ class CrosshairWidget(QWidget):
         canvas.setCanvasColor(mapCanvas.canvasColor())
         self.mapCanvasItem.setPosition(canvas.center())
         self.refreshCrosshairPreview()
-        self.btnMapCanvasColor.colorChanged.connect(self.onMapCanvasColorChanged)
-
-    def setCanvasColor(self, color):
-        self.mapCanvas.mapSettings().setBackgroundColor(color)
-
-    def onMapCanvasColorChanged(self, color):
-        self.sigMapCanvasColorChanged.emit(color)
-        self.refreshCrosshairPreview()
-
-    def mapCanvasColor(self):
-        return self.btnMapCanvasColor.color()
 
     def refreshCrosshairPreview(self, *args):
         style = self.crosshairStyle()

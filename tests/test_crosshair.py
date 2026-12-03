@@ -18,7 +18,8 @@ from qgis.PyQt.QtWidgets import QWidget, QHBoxLayout
 from qgis.core import QgsCoordinateReferenceSystem, QgsProject, QgsRectangle
 from qgis.gui import QgsMapCanvas
 from qgis.gui import QgsMapToolPan
-from qps.crosshair.crosshair import CrosshairMapCanvasItem, CrosshairStyle, CrosshairWidget
+
+from qps.crosshair.crosshair import CrosshairMapCanvasItem, CrosshairStyle, CrosshairWidget, CrosshairDialog
 from qps.maptools import CursorLocationMapTool
 from qps.testing import TestCase, TestObjects, start_app
 from qps.utils import SpatialPoint
@@ -120,6 +121,13 @@ class CrosshairTests(TestCase):
         self.assertEqual(style2, style1)
 
     def test_crosshair_dialog(self):
+        canvas = QgsMapCanvas()
+        canvas.mapSettings().setBackgroundColor(QColor('blue'))
+        d = CrosshairDialog(mapCanvas=canvas)
+
+        self.showGui(d)
+
+    def test_crosshair_widget(self):
         lyr = TestObjects.createRasterLayer()
         project = QgsProject()
         project.addMapLayer(lyr)
@@ -150,7 +158,7 @@ class CrosshairTests(TestCase):
         canvas.setMapTool(mt)
 
         cw = CrosshairWidget()
-        cw.setCanvasColor(canvas.backgroundBrush().color())
+        cw.copyCanvas(canvas)
         cw.setCrosshairStyle(cw.crosshairStyle())
 
         def onStyleChanged(style: CrosshairStyle):
