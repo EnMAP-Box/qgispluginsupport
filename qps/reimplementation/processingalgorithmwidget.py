@@ -30,7 +30,7 @@ def _default_widget_context() -> QgsProcessingParameterWidgetContext:
 
 
 class ProcessingAlgorithmWidget(QgsProcessingAlgorithmWidgetBase):
-    def __init__(self, algorithm,
+    def __init__(self, algorithm: QgsProcessingAlgorithm | None,
                  in_place=False, parent_window=None, flags=None, initial_state=None,
                  processing_context: QgsProcessingContext | None = None,
                  widget_context: QgsProcessingParameterWidgetContext | None = None):

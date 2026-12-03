@@ -3,34 +3,34 @@ import time
 import warnings
 from typing import Optional
 
-# Handle missing processing modules in standalone mode
-try:
-    from processing.core.ProcessingConfig import ProcessingConfig
-    from processing.core.ProcessingResults import resultsList
-    from processing.gui.AlgorithmExecutor import executeIterating, execute_in_place, execute
-    from processing.gui.BatchAlgorithmDialog import BatchAlgorithmDialog
-
-    HAS_PROCESSING_GUI = True
-except (ImportError, ModuleNotFoundError):
-    ProcessingConfig = None
-    resultsList = None
-    executeIterating = None
-    execute_in_place = None
-    execute = None
-    BatchAlgorithmDialog = None
-    HAS_PROCESSING_GUI = False
-
+from processing.core.ProcessingConfig import ProcessingConfig
+from processing.gui.AlgorithmExecutor import execute, execute_in_place
+from processing.gui.BatchAlgorithmDialog import BatchAlgorithmDialog
 from qgis.PyQt import sip
 from qgis.PyQt.QtCore import QCoreApplication
 from qgis.PyQt.QtWidgets import QMainWindow, QPushButton, QDialogButtonBox, QMessageBox
 from qgis.core import QgsProcessingAlgRunnerTask, QgsProxyProgressTask, QgsApplication, QgsProcessingOutputHtml, \
-    QgsProcessingContext
+    QgsProcessingContext, QgsProcessingUtils
 from qgis.core import QgsProcessingAlgorithm, Qgis, QgsProcessingFeatureSourceDefinition
 from qgis.gui import QgsGui, QgsProcessingParameterWidgetContext
 from qgis.gui import QgsProcessingAlgorithmWidgetBase, QgsProcessingParametersGenerator
 from qgis.utils import iface
+
 from .genericprocessingresultshandler import GenericProcessingResultsHandler
 from .processingalgorithmwidget import ProcessingAlgorithmWidget
+
+try:
+    executeIterating = QgsProcessingUtils.executeIterating
+except AttributeError:
+    from processing.gui.AlgorithmExecutor import executeIterating
+
+
+# try:
+#     from processing.gui.AlgorithmExecutor import executeIterating
+# except (ImportError, ModuleNotFoundError):
+#     executeIterating = QgsProcessingUtils.executeIterating
+#
+# from processing.gui.AlgorithmExecutor import execute_in_place
 
 
 class AlgorithmWidget(ProcessingAlgorithmWidget):
@@ -40,7 +40,7 @@ class AlgorithmWidget(ProcessingAlgorithmWidget):
 
     def __init__(
         self,
-        alg: QgsProcessingAlgorithm,
+        alg: QgsProcessingAlgorithm | None,
         in_place: bool = False,
         parent: Optional[QMainWindow] = None,
         flags: QgsProcessingAlgorithmWidgetBase.WidgetFlags = QgsProcessingAlgorithmWidgetBase.WidgetFlags(),
@@ -375,6 +375,7 @@ class AlgorithmWidget(ProcessingAlgorithmWidget):
                 )
                 self.feedback_dialog = self.createProgressDialog()
                 self.feedback_dialog.show()
+
                 if self.inPlace():
                     ok, results = execute_in_place(
                         self.algorithm(), parameters, self.context, self.feedback
@@ -403,12 +404,12 @@ class AlgorithmWidget(ProcessingAlgorithmWidget):
                     and out.name() in result  # noqa: W503
                     and result[out.name()]  # noqa: W503
                 ):
-                    resultsList.addResult(
-                        icon=self.algorithm().icon(),
-                        name=out.description(),
-                        timestamp=time.localtime(),
-                        result=result[out.name()],
-                    )
+                    # resultsList.addResult(
+                    #     icon=self.algorithm().icon(),
+                    #     name=out.description(),
+                    #     timestamp=time.localtime(),
+                    #     result=result[out.name()],
+                    # )
                     generated_html_outputs = True
 
             if not self._results_handler.handleAlgorithmResults(self.algorithm(), context, result, feedback):

@@ -1,9 +1,11 @@
 import unittest
+from time import sleep
 
 import qgis.processing
 from processing.ProcessingPlugin import Processing
 from qgis.core import Qgis
 from qgis.core import QgsProcessing
+from qgis.core import QgsProcessingAlgorithm
 from qgis.core import QgsProcessingRegistry, QgsApplication, QgsProject
 from qgis.core import QgsRasterLayer, QgsProcessingFeedback, QgsProcessingContext
 from qgis.gui import QgsProcessingParametersGenerator, QgsProcessingContextGenerator, \
@@ -19,7 +21,7 @@ print(f'QGIS Version: {Qgis.version} ({Qgis.versionInt()})')
 print(f'Dev Version: {Qgis.devVersion()}')
 
 
-class TestAlgorithmWidgetContextHandling(TestCase):
+class AlgorithmWidgetTestCases(TestCase):
     """
     Test cases for AlgorithmWidget external context support.
     """
@@ -40,6 +42,8 @@ class TestAlgorithmWidgetContextHandling(TestCase):
         """
         reg: QgsProcessingRegistry = QgsApplication.processingRegistry()
         alg = reg.createAlgorithmById('native:virtualrastercalc')
+
+        self.assertIsInstance(alg, QgsProcessingAlgorithm)
 
         lyr_custom = self.createTempRaster()
         lyr_custom.setName('LayerCustomContext')
@@ -67,14 +71,30 @@ class TestAlgorithmWidgetContextHandling(TestCase):
         self.assertIsInstance(d, QgsProcessingParametersGenerator)
 
         d.setParameters(parameters)
-        d.runButton().click()
+        QgsApplication.processEvents()
+        par2 = d.createProcessingParameters()
+        for k, v1 in parameters.items():
+            if v1 is not None:
+                self.assertTrue(par2.get(k) is not None)
+
+        d.runAlgorithm()
+        QgsApplication.processEvents()
+        # d.runButton().click()
+        while QgsApplication.taskManager().count() > 0:
+            sleep(0.1)
+        QgsApplication.processEvents()
+
+        self.assertFalse(d._is_running)
+        self.assertTrue(d.wasExecuted())
+
         results = d.results()
 
         # ensure that temporary outputs have been transferred to the context.project()
         result_id = results.get('OUTPUT')
         layer = context.project().mapLayer(result_id)
 
-        self.assertIsInstance(layer, QgsRasterLayer)
+        self.assertIsInstance(layer, QgsRasterLayer,
+                              msg=f"Expected QgsRasterLayer from {result_id}:\nResults: {results}")
         self.assertTrue(layer.isValid())
 
         self.showGui(d)
