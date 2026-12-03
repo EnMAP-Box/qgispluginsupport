@@ -27,6 +27,7 @@
     along with this software. If not, see <https://www.gnu.org/licenses/>.
 ***************************************************************************
 """
+import json
 import math
 from pathlib import Path
 from typing import Union, Optional
@@ -50,8 +51,8 @@ class CrosshairStyle(object):
     def __init__(self, **kwds):
         self.mColor: QColor = QColor.fromRgb(255, 0, 0, 255)
         self.mThickness = 1  # in px
-        self.mSize: float = 1.0  # normalized
-        self.mGap: float = 0.05  # normalized
+        self.mMargin: int = 10  # in px
+        self.mGap: int = 10  # in px
         self.mShowDot: bool = True
         self.mDotSize: int = 1  # in px
         self.mSizePixelBorder: int = 1
@@ -59,6 +60,62 @@ class CrosshairStyle(object):
         self.mShowPixelBorder: bool = True
         self.mShowDistanceMarker: bool = True
         self.mShowDistanceLabel: bool = True
+
+    def asMap(self) -> dict:
+
+        d = {'color': self.mColor.name(),
+             'thickness': self.mThickness,
+             'margin': self.mMargin,
+             'gap': self.mGap,
+             'dot_size': self.mDotSize,
+             'show': self.mShow,
+             'show_dot': self.mShowDot,
+             'show_pixel_border': self.mShowPixelBorder,
+             'show_distance_marker': self.mShowDistanceMarker,
+             'show_distance_label': self.mShowDistanceLabel,
+             }
+        return d
+
+    def __eq__(self, value: object) -> bool:
+        if not isinstance(value, CrosshairStyle):
+            return False
+        for k, v in self.__dict__.items():
+            if k.startswith('_'):
+                continue
+            if v != value.__dict__[k]:
+                return False
+
+        return True
+
+    def asJson(self) -> str:
+        return json.dumps(self.asMap())
+
+    @classmethod
+    def fromMap(self, d: dict) -> 'CrosshairStyle':
+
+        style = CrosshairStyle()
+        if 'color' in d:
+            style.setColor(QColor(d['color']))
+        if 'thickness' in d:
+            style.setThickness(int(d['thickness']))
+        if 'margin' in d:
+            style.setMargin(int(d['margin']))
+        if 'gap' in d:
+            style.setGap(int(d['gap']))
+        if 'dot_size' in d:
+            style.setDotSize(d['dot_size'])
+        if 'show' in d:
+            style.mShow = d['show']
+        if 'show_dot' in d:
+            style.setShowDot(d['show_dot'])
+        if 'show_pixel_border' in d:
+            style.setShowPixelBorder(d['show_pixel_border'])
+        if 'show_distance_marker' in d:
+            style.setShowDistanceMarker(d['show_distance_marker'])
+        if 'show_distance_label' in d:
+            style.setShowDistanceMarker(d['show_distance_label'])
+
+        return style
 
     def setColor(self, color: Union[str, QColor]):
         """
@@ -68,8 +125,10 @@ class CrosshairStyle(object):
         """
         self.mColor = QColor(color)
 
-    def setSize(self, size):
-        self.mSize = self._normalize(size)
+    def setMargin(self, size: int):
+        if not size >= 0:
+            raise ArithmeticError('margin size must be >= 0')
+        self.mMargin = size
 
     def setDotSize(self, size):
         if not size >= 0:
@@ -94,13 +153,13 @@ class CrosshairStyle(object):
         """
         self.mShowPixelBorder = bool(b)
 
-    def setGap(self, gapSize):
+    def setGap(self, gap: int):
         """
-        Set gap size in % [0, 100] or normalized coordinates [0,1]
-        :param gapSize:
+        Set gap size in pixel, between crosshair center and the start of the vertical and horizontal crosshair lines.
+        :param gap:
         :return:
         """
-        self.mGap = self._normalize(gapSize)
+        self.mGap = max(0, gap)
 
     def setShowDistanceMarker(self, b):
         self.mShowDistanceMarker = bool(b)
@@ -174,7 +233,6 @@ class CrosshairMapCanvasItem(QgsMapCanvasItem):
         :param qgsRasterLayer:
         :return:
         """
-
         if qgsRasterLayer == self.mRasterGridLayer:
             return
 
@@ -253,15 +311,16 @@ class CrosshairMapCanvasItem(QgsMapCanvasItem):
 
             if not self.mCanvas.extent().contains(centerGeo):
                 return
+            margin = self.mCrosshairStyle.mMargin
+            gap = self.mCrosshairStyle.mGap
 
             centerPx = self.toCanvasCoordinates(centerGeo)
 
-            x0 = centerPx.x() * (1.0 - self.mCrosshairStyle.mSize)
-            y0 = centerPx.y() * (1.0 - self.mCrosshairStyle.mSize)
-            x1 = size.width() - x0
-            y1 = size.height() - y0
-            gap = min([centerPx.x(), centerPx.y()]) * self.mCrosshairStyle.mGap
+            x0 = y0 = margin
+            x1, y1 = size.width() - margin, size.height() - margin
+            xc, yc = centerPx.x(), centerPx.y()
 
+            # gap = min([centerPx.x(), centerPx.y()]) * self.mCrosshairStyle.mGap
             ml = 5  # marker length in pixel, measured from crosshair line
             md = int(round(max([1, self.mCrosshairStyle.mDotSize * 0.5])))
 
@@ -269,10 +328,18 @@ class CrosshairMapCanvasItem(QgsMapCanvasItem):
             lines = []
             polygons = []
 
-            lines.append(QLineF(x0, centerPx.y(), centerPx.x() - gap, centerPx.y()))
-            lines.append(QLineF(x1, centerPx.y(), centerPx.x() + gap, centerPx.y()))
-            lines.append(QLineF(centerPx.x(), y0, centerPx.x(), centerPx.y() - gap))
-            lines.append(QLineF(centerPx.x(), y1, centerPx.x(), centerPx.y() + gap))
+            if x0 < centerPx.x() - gap:
+                # horizontal left
+                lines.append(QLineF(x0, yc, xc - gap, yc))
+            if x1 > centerPx.x() + gap:
+                # horizontal right
+                lines.append(QLineF(x1, yc, xc + gap, yc))
+            if y0 < centerPx.y() - gap:
+                # vertical top
+                lines.append(QLineF(xc, y0, xc, yc - gap))
+            if y1 > centerPx.y() + gap:
+                # vertical bottom
+                lines.append(QLineF(xc, y1, xc, yc + gap))
 
             if self.mCrosshairStyle.mShowDistanceMarker and crs.isValid():
                 if Qgis.version() > '3.24':
@@ -482,8 +549,8 @@ class CrosshairWidget(QWidget):
         self.btnCrosshairColor.colorChanged.connect(self.refreshCrosshairPreview)
         self.spinBoxCrosshairAlpha.valueChanged.connect(self.refreshCrosshairPreview)
         self.spinBoxCrosshairThickness.valueChanged.connect(self.refreshCrosshairPreview)
-        self.spinBoxCrosshairSize.valueChanged.connect(self.refreshCrosshairPreview)
         self.spinBoxCrosshairGap.valueChanged.connect(self.refreshCrosshairPreview)
+        self.spinBoxCrosshairMargin.valueChanged.connect(self.refreshCrosshairPreview)
         self.spinBoxDotSize.valueChanged.connect(self.refreshCrosshairPreview)
         self.cbCrosshairShowDot.toggled.connect(self.refreshCrosshairPreview)
         self.cbShowPixelBoundaries.toggled.connect(self.refreshCrosshairPreview)
@@ -506,10 +573,10 @@ class CrosshairWidget(QWidget):
         canvas.setCanvasColor(mapCanvas.canvasColor())
         self.mapCanvasItem.setPosition(canvas.center())
         self.refreshCrosshairPreview()
+        self.btnMapCanvasColor.colorChanged.connect(self.onMapCanvasColorChanged)
 
     def setCanvasColor(self, color):
-        self.mapCanvas.setBackgroundColor(color)
-        self.btnMapCanvasColor.colorChanged.connect(self.onMapCanvasColorChanged)
+        self.mapCanvas.mapSettings().setBackgroundColor(color)
 
     def onMapCanvasColorChanged(self, color):
         self.sigMapCanvasColorChanged.emit(color)
@@ -529,8 +596,8 @@ class CrosshairWidget(QWidget):
         self.btnCrosshairColor.setColor(style.mColor)
         self.spinBoxCrosshairAlpha.setValue(style.mColor.alpha())
         self.spinBoxCrosshairThickness.setValue(style.mThickness)
-        self.spinBoxCrosshairSize.setValue(int(style.mSize * 100))
-        self.spinBoxCrosshairGap.setValue(int(style.mGap * 100))
+        self.spinBoxCrosshairMargin.setValue(style.mMargin)
+        self.spinBoxCrosshairGap.setValue(style.mGap)
         self.spinBoxDotSize.setValue(style.mDotSize)
         self.cbCrosshairShowDot.setChecked(style.mShowDot)
         self.cbShowPixelBoundaries.setChecked(style.mShowPixelBorder)
@@ -542,7 +609,7 @@ class CrosshairWidget(QWidget):
         c.setAlpha(self.spinBoxCrosshairAlpha.value())
         style.setColor(c)
         style.setThickness(self.spinBoxCrosshairThickness.value())
-        style.setSize(self.spinBoxCrosshairSize.value())
+        style.setMargin(self.spinBoxCrosshairMargin.value())
         style.setGap(self.spinBoxCrosshairGap.value())
         style.setDotSize(self.spinBoxDotSize.value())
         style.setShowDot(self.cbCrosshairShowDot.isChecked())
