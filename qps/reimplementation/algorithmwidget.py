@@ -3,12 +3,8 @@ import time
 import warnings
 from typing import Optional
 
-# from processing.ProcessingPlugin import executeIterating
-from processing.ProcessingPlugin import execute_in_place
-# Handle missing processing modules in standalone mode
 from processing.core.ProcessingConfig import ProcessingConfig
-from processing.gui.AlgorithmExecutor import execute
-# from processing.gui.AlgorithmExecutor import execute
+from processing.gui.AlgorithmExecutor import execute, execute_in_place
 from processing.gui.BatchAlgorithmDialog import BatchAlgorithmDialog
 from qgis.PyQt import sip
 from qgis.PyQt.QtCore import QCoreApplication
