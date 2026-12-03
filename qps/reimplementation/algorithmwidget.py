@@ -3,20 +3,20 @@ import time
 import warnings
 from typing import Optional
 
-from processing.ProcessingPlugin import execute
 # from processing.ProcessingPlugin import executeIterating
 from processing.ProcessingPlugin import execute_in_place
 # Handle missing processing modules in standalone mode
 from processing.core.ProcessingConfig import ProcessingConfig
+from processing.gui.AlgorithmExecutor import execute
 # from processing.gui.AlgorithmExecutor import execute
 from processing.gui.BatchAlgorithmDialog import BatchAlgorithmDialog
 from qgis.PyQt import sip
 from qgis.PyQt.QtCore import QCoreApplication
 from qgis.PyQt.QtWidgets import QMainWindow, QPushButton, QDialogButtonBox, QMessageBox
+from qgis._core import QgsProcessingUtils
 from qgis.core import QgsProcessingAlgRunnerTask, QgsProxyProgressTask, QgsApplication, QgsProcessingOutputHtml, \
     QgsProcessingContext
 from qgis.core import QgsProcessingAlgorithm, Qgis, QgsProcessingFeatureSourceDefinition
-from qgis.core import QgsProcessingUtils
 from qgis.gui import QgsGui, QgsProcessingParameterWidgetContext
 from qgis.gui import QgsProcessingAlgorithmWidgetBase, QgsProcessingParametersGenerator
 from qgis.utils import iface
@@ -24,7 +24,10 @@ from qgis.utils import iface
 from .genericprocessingresultshandler import GenericProcessingResultsHandler
 from .processingalgorithmwidget import ProcessingAlgorithmWidget
 
-executeIterating = QgsProcessingUtils.executeIterating
+try:
+    executeIterating = QgsProcessingUtils.executeIterating
+except AttributeError:
+    from processing.gui.AlgorithmExecutor import executeIterating
 
 
 # try:
@@ -377,6 +380,7 @@ class AlgorithmWidget(ProcessingAlgorithmWidget):
                 )
                 self.feedback_dialog = self.createProgressDialog()
                 self.feedback_dialog.show()
+
                 if self.inPlace():
                     ok, results = execute_in_place(
                         self.algorithm(), parameters, self.context, self.feedback
