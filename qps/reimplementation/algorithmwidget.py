@@ -3,9 +3,18 @@ import time
 import warnings
 from typing import Optional
 
+# Handle missing processing modules in standalone mode
 from processing.core.ProcessingConfig import ProcessingConfig
-from processing.gui.AlgorithmExecutor import executeIterating, execute_in_place, execute
+from processing.gui.AlgorithmExecutor import execute
+from processing.gui.AlgorithmExecutor import execute_in_place
 from processing.gui.BatchAlgorithmDialog import BatchAlgorithmDialog
+from qgis.core import QgsProcessingUtils
+
+try:
+    from processing.gui.AlgorithmExecutor import executeIterating
+except (ImportError, ModuleNotFoundError):
+    executeIterating = QgsProcessingUtils.executeIterating
+
 from qgis.PyQt import sip
 from qgis.PyQt.QtCore import QCoreApplication
 from qgis.PyQt.QtWidgets import QMainWindow, QPushButton, QDialogButtonBox, QMessageBox
@@ -15,7 +24,6 @@ from qgis.core import QgsProcessingAlgorithm, Qgis, QgsProcessingFeatureSourceDe
 from qgis.gui import QgsGui, QgsProcessingParameterWidgetContext
 from qgis.gui import QgsProcessingAlgorithmWidgetBase, QgsProcessingParametersGenerator
 from qgis.utils import iface
-
 from .genericprocessingresultshandler import GenericProcessingResultsHandler
 from .processingalgorithmwidget import ProcessingAlgorithmWidget
 
