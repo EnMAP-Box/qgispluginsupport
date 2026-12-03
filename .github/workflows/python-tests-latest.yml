@@ -12,7 +12,7 @@ jobs:
       matrix:
         qgis_version: ["latest"]
     env:
-      QGIS_TEST_VERSION: ${{ matrix.qgis_version }}
+      QGIS_VERSION: ${{ matrix.qgis_version }}
     steps:
       - name: Checkout
         uses: actions/checkout@v6
