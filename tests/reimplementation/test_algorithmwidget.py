@@ -19,7 +19,7 @@ print(f'QGIS Version: {Qgis.version} ({Qgis.versionInt()})')
 print(f'Dev Version: {Qgis.devVersion()}')
 
 
-class TestAlgorithmWidgetContextHandling(TestCase):
+class AlgorithmWidgetTestCases(TestCase):
     """
     Test cases for AlgorithmWidget external context support.
     """
