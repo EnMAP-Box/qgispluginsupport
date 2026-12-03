@@ -3,6 +3,7 @@ from time import sleep
 
 import qgis.processing
 from processing.ProcessingPlugin import Processing
+from qgis._core import QgsProcessingAlgorithm
 from qgis.core import Qgis
 from qgis.core import QgsProcessing
 from qgis.core import QgsProcessingRegistry, QgsApplication, QgsProject
@@ -42,6 +43,8 @@ class AlgorithmWidgetTestCases(TestCase):
         reg: QgsProcessingRegistry = QgsApplication.processingRegistry()
         alg = reg.createAlgorithmById('native:virtualrastercalc')
 
+        self.assertIsInstance(alg, QgsProcessingAlgorithm)
+
         lyr_custom = self.createTempRaster()
         lyr_custom.setName('LayerCustomContext')
 
@@ -68,11 +71,18 @@ class AlgorithmWidgetTestCases(TestCase):
         self.assertIsInstance(d, QgsProcessingParametersGenerator)
 
         d.setParameters(parameters)
+        QgsApplication.processEvents()
+        par2 = d.createProcessingParameters()
+        for k, v1 in parameters.items():
+            if v1 is not None:
+                self.assertTrue(par2.get(k) is not None)
 
         d.runAlgorithm()
+        QgsApplication.processEvents()
         # d.runButton().click()
         while QgsApplication.taskManager().count() > 0:
             sleep(0.1)
+        QgsApplication.processEvents()
 
         self.assertFalse(d._is_running)
         self.assertTrue(d.wasExecuted())

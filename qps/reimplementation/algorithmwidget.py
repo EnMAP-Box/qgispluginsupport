@@ -19,6 +19,7 @@ except (ImportError, ModuleNotFoundError):
     execute = None
     BatchAlgorithmDialog = None
     HAS_PROCESSING_GUI = False
+    raise ModuleNotFoundError("Processing GUI is not available")
 
 from qgis.PyQt import sip
 from qgis.PyQt.QtCore import QCoreApplication
