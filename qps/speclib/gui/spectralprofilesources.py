@@ -10,6 +10,7 @@ from typing import Any, Dict, Iterable, Iterator, List, Set, Tuple, Union, Optio
 
 import numpy as np
 from numpy import nan
+
 from qgis.PyQt.QtCore import (
     NULL, QAbstractListModel, QItemSelection, QModelIndex, QObject, QRect, QRectF, QSize,
     QSortFilterProxyModel, Qt, pyqtSignal, QMetaType)
@@ -29,7 +30,6 @@ from qgis.core import QgsProject, QgsMapLayerModel
 from qgis.gui import (
     QgsColorButton, QgsDockWidget, QgsDoubleSpinBox, QgsFieldExpressionWidget, QgsFilterLineEdit,
     QgsMapCanvas)
-
 from .spectrallibrarylistmodel import SpectralLibraryListModel
 from .spectrallibrarywidget import SpectralLibraryWidget
 from .spectralprofilecandidates import SpectralProfileCandidates
@@ -598,7 +598,7 @@ class SpectralProfileSourceModel(QAbstractListModel):
     def sources(self) -> List[SpectralProfileSource]:
         return [s for s in self[:] if isinstance(s, SpectralProfileSource)]
 
-    def addSources(self, sources: List[SpectralProfileSource]) -> List[SpectralProfileSource]:
+    def addSources(self, sources: SpectralProfileSource | List[SpectralProfileSource]) -> List[SpectralProfileSource]:
         """
         Adds sources to collect spectral profiles from
         :param sources:
@@ -642,7 +642,10 @@ class SpectralProfileSourceModel(QAbstractListModel):
         else:
             return QModelIndex()
 
-    def findSource(self, source: Union[SpectralProfileSource, QgsRasterLayer, str]) -> SpectralProfileSource:
+    def findSource(
+        self,
+        source: Union[SpectralProfileSource, QgsRasterLayer, str]
+    ) -> SpectralProfileSource | None:
         """
         Tries to find a stored SpectralProfileSource related that matches the source arguments
         Parameters
@@ -661,12 +664,19 @@ class SpectralProfileSourceModel(QAbstractListModel):
                     if isinstance(s, StandardLayerProfileSource):
                         if s.layer() == source or s.layer().source == source:
                             return s
-
+        elif isinstance(source, QgsRasterLayer):
+            for s in self.sources():
+                if isinstance(s, StandardLayerProfileSource) and s.layer() == source:
+                    return s
+        elif isinstance(source, str):
+            for s in self.sources():
+                if isinstance(s, StandardLayerProfileSource) and s.layer().source() == source:
+                    return s
         return None
 
     def removeSources(
         self,
-        sources: Union[SpectralProfileSource, List[SpectralProfileSource]]
+        sources: Union[str, QgsRasterLayer, SpectralProfileSource, List[str | QgsRasterLayer | SpectralProfileSource]]
     ) -> List[SpectralProfileSource]:
         if not isinstance(sources, Iterable):
             sources = [sources]

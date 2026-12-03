@@ -8,6 +8,7 @@ from qgis.core import (
 from qgis.core import QgsProcessingFeedback
 from qgis.gui import QgsGui, QgsMessageBar, QgsProcessingContextGenerator
 from qgis.gui import QgsProcessingParametersGenerator, QgsProcessingParameterWidgetContext
+
 from qps.testing import start_app, TestCase, TestObjects
 
 app = start_app()
@@ -17,7 +18,7 @@ print(f'QGIS Version: {Qgis.version()} ({Qgis.versionInt()})')
 print(f'Dev Version: {Qgis.devVersion()}')
 
 
-class TestAlgorithmWidgetContextHandling(TestCase):
+class ProcessinParametersWidgetTestCases(TestCase):
     """
     Test cases for AlgorithmWidget external context support.
     """
