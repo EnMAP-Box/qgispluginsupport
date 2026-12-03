@@ -557,20 +557,35 @@ class CrosshairWidget(QWidget):
         self.cbShowDistanceMarker.toggled.connect(self.refreshCrosshairPreview)
         self.refreshCrosshairPreview()
 
-    def copyCanvas(self, mapCanvas: QgsMapCanvas):
+    def copyCanvas(
+        self,
+        mapCanvas: QgsMapCanvas,
+        extent: bool = True,
+        center: bool = True,
+        color: bool = True,
+        layers: bool = False,
+    ):
         """
         Copy layers, crs, extent and background color to the internal map canvas that is used for preview.
-        :param mapCanvas:
-        :return:
+        :param mapCanvas: the map canvas to copy properties from
+        :param extent: copy the spatial extent (True)
+        :param center: copy the spatial center (True)
+        :param color: copy the background color (True)
+        :param layers: copy the map layers (False)
         """
         # copy layers
         canvas = self.mapCanvas
-        lyrs = mapCanvas.layers()
-        canvas.setLayers(lyrs)
+        if layers:
+            lyrs = mapCanvas.layers()
+            canvas.setLayers(lyrs)
         canvas.setDestinationCrs(mapCanvas.mapSettings().destinationCrs())
-        canvas.setExtent(mapCanvas.extent())
-        canvas.setCenter(mapCanvas.center())
-        canvas.setCanvasColor(mapCanvas.canvasColor())
+        if extent:
+            canvas.setExtent(mapCanvas.extent())
+        if center:
+            canvas.setCenter(mapCanvas.center())
+        if color:
+            canvas.setCanvasColor(mapCanvas.canvasColor())
+
         self.mapCanvasItem.setPosition(canvas.center())
         self.refreshCrosshairPreview()
 
