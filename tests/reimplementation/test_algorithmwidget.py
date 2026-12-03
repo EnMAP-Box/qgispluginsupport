@@ -68,6 +68,10 @@ class AlgorithmWidgetTestCases(TestCase):
 
         d.setParameters(parameters)
         d.runButton().click()
+        QgsApplication.processEvents()
+        self.assertFalse(d._is_running)
+        self.assertTrue(d.wasExecuted())
+
         results = d.results()
 
         # ensure that temporary outputs have been transferred to the context.project()

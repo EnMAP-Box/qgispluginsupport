@@ -15,6 +15,7 @@ import traceback
 from typing import Tuple
 
 from qgis.PyQt.QtCore import QCoreApplication
+from qgis.core import QgsLayerTreeNode
 from qgis.core import QgsMessageLog, Qgis, QgsSettings, QgsVectorLayer, QgsRasterLayer
 from qgis.core import QgsProcessingAlgorithm, QgsProcessingFeedback, QgsProcessingUtils
 from qgis.core import QgsProcessingContext, QgsMapLayer
@@ -51,11 +52,11 @@ class GenericProcessingResultsHandler(object):
         self._layer_tree_view: QgsLayerTreeView = layer_tree_view
 
     def handleAlgorithmResults(
-            self,
-            algorithm: QgsProcessingAlgorithm,
-            context: QgsProcessingContext,
-            parameters,
-            feedback: QgsProcessingFeedback | None = None
+        self,
+        algorithm: QgsProcessingAlgorithm,
+        context: QgsProcessingContext,
+        parameters,
+        feedback: QgsProcessingFeedback | None = None
     ) -> bool:
 
         if feedback is None:
@@ -76,9 +77,9 @@ class GenericProcessingResultsHandler(object):
         return success
 
     def layerTreeResultsGroup(
-            self,
-            layer_details: QgsProcessingContext.LayerDetails,
-            context: QgsProcessingContext
+        self,
+        layer_details: QgsProcessingContext.LayerDetails,
+        context: QgsProcessingContext
     ) -> QgsLayerTreeGroup | None:
         # imitates QgsProcessingResultsHandler::layerTreeResultsGroup
         destinationProject = layer_details.project if hasattr(layer_details, 'project') else context.project()
@@ -132,11 +133,11 @@ class GenericProcessingResultsHandler(object):
             layer.loadNamedStyle(styleFilePath)
 
     def determineOutputName(
-            self, destinationId: str,
-            details: QgsProcessingContext.LayerDetails,
-            algorithm: QgsProcessingAlgorithm,
-            context: QgsProcessingContext,
-            parameters: dict
+        self, destinationId: str,
+        details: QgsProcessingContext.LayerDetails,
+        algorithm: QgsProcessingAlgorithm,
+        context: QgsProcessingContext,
+        parameters: dict
     ) -> str:
         # imitates QgsProcessingResultsHandler::determineOutputName
         if not isinstance(algorithm, QgsProcessingAlgorithm):
@@ -159,11 +160,11 @@ class GenericProcessingResultsHandler(object):
         return details.outputName
 
     def handleAlgorithmResultsProtected(
-            self,
-            algorithm,
-            context,
-            parameters,
-            feedback
+        self,
+        algorithm,
+        context,
+        parameters,
+        feedback
     ) -> Tuple[bool, list]:
 
         feedback.setProgressText("Loading resulting layers")
@@ -233,14 +234,18 @@ class GenericProcessingResultsHandler(object):
 
         return len(invalid_layers) == 0, added_layer_details
 
-    def handleAddResultLayers(self, layers, context: QgsProcessingContext):
+    def handleAddResultLayers(self, layers, context: QgsProcessingContext) -> QgsMapLayer:
 
         for layer in layers:
             # move layer from temporary store to context project, if necessary
+
             tmp = context.temporaryLayerStore().takeMapLayer(layer)
             target_project = context.project()
             target_project.addMapLayer(tmp)
 
+        pass
+
+    def addResultLayers(self, layer_details, context: QgsProcessingContext, currentSelectedNode: QgsLayerTreeNode):
         pass
 
     def setNewActiveLayer(self, layer: QgsMapLayer):
