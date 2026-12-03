@@ -3,9 +3,9 @@ from time import sleep
 
 import qgis.processing
 from processing.ProcessingPlugin import Processing
-from qgis._core import QgsProcessingAlgorithm
 from qgis.core import Qgis
 from qgis.core import QgsProcessing
+from qgis.core import QgsProcessingAlgorithm
 from qgis.core import QgsProcessingRegistry, QgsApplication, QgsProject
 from qgis.core import QgsRasterLayer, QgsProcessingFeedback, QgsProcessingContext
 from qgis.gui import QgsProcessingParametersGenerator, QgsProcessingContextGenerator, \

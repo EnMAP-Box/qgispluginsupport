@@ -3,24 +3,9 @@ import time
 import warnings
 from typing import Optional
 
-# Handle missing processing modules in standalone mode
-try:
-    from processing.core.ProcessingConfig import ProcessingConfig
-    from processing.core.ProcessingResults import resultsList
-    from processing.gui.AlgorithmExecutor import executeIterating, execute_in_place, execute
-    from processing.gui.BatchAlgorithmDialog import BatchAlgorithmDialog
-
-    HAS_PROCESSING_GUI = True
-except (ImportError, ModuleNotFoundError):
-    ProcessingConfig = None
-    resultsList = None
-    executeIterating = None
-    execute_in_place = None
-    execute = None
-    BatchAlgorithmDialog = None
-    HAS_PROCESSING_GUI = False
-    raise ModuleNotFoundError("Processing GUI is not available")
-
+from processing.core.ProcessingConfig import ProcessingConfig
+from processing.gui.AlgorithmExecutor import executeIterating, execute_in_place, execute
+from processing.gui.BatchAlgorithmDialog import BatchAlgorithmDialog
 from qgis.PyQt import sip
 from qgis.PyQt.QtCore import QCoreApplication
 from qgis.PyQt.QtWidgets import QMainWindow, QPushButton, QDialogButtonBox, QMessageBox
@@ -30,6 +15,7 @@ from qgis.core import QgsProcessingAlgorithm, Qgis, QgsProcessingFeatureSourceDe
 from qgis.gui import QgsGui, QgsProcessingParameterWidgetContext
 from qgis.gui import QgsProcessingAlgorithmWidgetBase, QgsProcessingParametersGenerator
 from qgis.utils import iface
+
 from .genericprocessingresultshandler import GenericProcessingResultsHandler
 from .processingalgorithmwidget import ProcessingAlgorithmWidget
 
@@ -404,12 +390,12 @@ class AlgorithmWidget(ProcessingAlgorithmWidget):
                     and out.name() in result  # noqa: W503
                     and result[out.name()]  # noqa: W503
                 ):
-                    resultsList.addResult(
-                        icon=self.algorithm().icon(),
-                        name=out.description(),
-                        timestamp=time.localtime(),
-                        result=result[out.name()],
-                    )
+                    # resultsList.addResult(
+                    #     icon=self.algorithm().icon(),
+                    #     name=out.description(),
+                    #     timestamp=time.localtime(),
+                    #     result=result[out.name()],
+                    # )
                     generated_html_outputs = True
 
             if not self._results_handler.handleAlgorithmResults(self.algorithm(), context, result, feedback):
