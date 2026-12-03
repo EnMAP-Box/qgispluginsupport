@@ -13,9 +13,8 @@ from processing.gui.BatchAlgorithmDialog import BatchAlgorithmDialog
 from qgis.PyQt import sip
 from qgis.PyQt.QtCore import QCoreApplication
 from qgis.PyQt.QtWidgets import QMainWindow, QPushButton, QDialogButtonBox, QMessageBox
-from qgis._core import QgsProcessingUtils
 from qgis.core import QgsProcessingAlgRunnerTask, QgsProxyProgressTask, QgsApplication, QgsProcessingOutputHtml, \
-    QgsProcessingContext
+    QgsProcessingContext, QgsProcessingUtils
 from qgis.core import QgsProcessingAlgorithm, Qgis, QgsProcessingFeatureSourceDefinition
 from qgis.gui import QgsGui, QgsProcessingParameterWidgetContext
 from qgis.gui import QgsProcessingAlgorithmWidgetBase, QgsProcessingParametersGenerator
