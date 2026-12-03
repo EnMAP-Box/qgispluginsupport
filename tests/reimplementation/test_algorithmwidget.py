@@ -1,4 +1,5 @@
 import unittest
+from time import sleep
 
 import qgis.processing
 from processing.ProcessingPlugin import Processing
@@ -67,8 +68,12 @@ class AlgorithmWidgetTestCases(TestCase):
         self.assertIsInstance(d, QgsProcessingParametersGenerator)
 
         d.setParameters(parameters)
-        d.runButton().click()
-        QgsApplication.processEvents()
+
+        d.runAlgorithm()
+        # d.runButton().click()
+        while QgsApplication.taskManager().count() > 0:
+            sleep(0.1)
+
         self.assertFalse(d._is_running)
         self.assertTrue(d.wasExecuted())
 
