@@ -74,7 +74,8 @@ class AlgorithmWidgetTestCases(TestCase):
         result_id = results.get('OUTPUT')
         layer = context.project().mapLayer(result_id)
 
-        self.assertIsInstance(layer, QgsRasterLayer)
+        self.assertIsInstance(layer, QgsRasterLayer,
+                              msg=f"Expected QgsRasterLayer from {result_id}:\nResults: {results}")
         self.assertTrue(layer.isValid())
 
         self.showGui(d)

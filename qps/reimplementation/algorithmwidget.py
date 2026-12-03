@@ -40,7 +40,7 @@ class AlgorithmWidget(ProcessingAlgorithmWidget):
 
     def __init__(
         self,
-        alg: QgsProcessingAlgorithm,
+        alg: QgsProcessingAlgorithm | None,
         in_place: bool = False,
         parent: Optional[QMainWindow] = None,
         flags: QgsProcessingAlgorithmWidgetBase.WidgetFlags = QgsProcessingAlgorithmWidgetBase.WidgetFlags(),
