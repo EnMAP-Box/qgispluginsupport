@@ -17,12 +17,10 @@ from qgis.PyQt.QtWidgets import QDialog, QGridLayout, QWidget
 from qgis.core import QgsMapLayer
 from qgis.core import QgsMultiBandColorRenderer, QgsPalettedRasterRenderer, QgsProject, QgsRasterLayer, \
     QgsSingleBandGrayRenderer, QgsStyle, QgsVectorLayer
-from qgis.gui import QgsMapCanvas, QgsMapLayerConfigWidgetFactory, QgsOptionsDialogBase, QgsRasterLayerProperties, \
-    QgsRendererPropertiesDialog
+from qgis.gui import QgsMapCanvas, QgsOptionsDialogBase, QgsRendererPropertiesDialog
 
-from qps import MAPLAYER_CONFIGWIDGET_FACTORIES, registerMapLayerConfigWidgetFactory
-from qps.layerconfigwidgets.gdalmetadata import GDALMetadataConfigWidgetFactory
-from qps.layerconfigwidgets.rasterbands import RasterBandConfigWidget, RasterBandConfigWidgetFactory
+from qps import initAll
+from qps.layerconfigwidgets.rasterbands import RasterBandConfigWidget
 from qps.layerproperties import AddAttributeDialog, AttributeTableWidget, CopyAttributesDialog, defaultRasterRenderer, \
     equal_styles, RemoveAttributeDialog, showLayerPropertiesDialog, pasteStyleToClipboard, pasteStyleFromClipboard
 from qps.testing import start_app, TestCase, TestObjects
@@ -31,6 +29,7 @@ from qps.utils import createQgsField
 LAYER_WIDGET_REPS = 5
 
 start_app()
+initAll()
 
 
 class LayerPropertyTests(TestCase):
@@ -84,13 +83,16 @@ class LayerPropertyTests(TestCase):
     def test_rasterlayerproperties(self):
         from qpstestdata import enmap
 
-        f1 = registerMapLayerConfigWidgetFactory(GDALMetadataConfigWidgetFactory())
-        f2 = registerMapLayerConfigWidgetFactory(GDALMetadataConfigWidgetFactory())
-        if f1:
-            self.assertIsInstance(f1, GDALMetadataConfigWidgetFactory)
-            self.assertTrue(f2 is None)
-
         lyr = QgsRasterLayer(str(enmap))
+        lyr = TestObjects.createRasterLayer(nb=12, add_wl=False)
+        canvas = QgsMapCanvas()
+        project = QgsProject()
+        project.addMapLayer(lyr)
+        canvas.setProject(project)
+        canvas.setLayers([lyr])
+        canvas.zoomToFullExtent()
+
+        canvas.show()
         showLayerPropertiesDialog(lyr)
 
     @unittest.skipIf(TestCase.runsInCI(), 'blocking dialog')
@@ -102,8 +104,8 @@ class LayerPropertyTests(TestCase):
     # @unittest.skip('Crashes CI, unknown reason')
     def test_layerPropertiesDialog_RasterBandWidget(self):
 
-        f = registerMapLayerConfigWidgetFactory(RasterBandConfigWidgetFactory())
-        self.assertIsInstance(f, RasterBandConfigWidgetFactory)
+        # f = registerMapLayerConfigWidgetFactory(RasterBandConfigWidgetFactory())
+        # self.assertIsInstance(f, RasterBandConfigWidgetFactory)
 
         lyr = TestObjects.createRasterLayer(nb=255, eType=gdal.GDT_UInt16)
         self.assertTrue(lyr.isValid())
@@ -131,23 +133,26 @@ class LayerPropertyTests(TestCase):
         # del dialog1, dialog2, canvas, w
         QgsProject.instance().removeAllMapLayers()
 
-    @unittest.skip
+    # @unittest.skip
     def test_LayerPropertiesDialog_Raster(self):
 
         lyr = TestObjects.createRasterLayer(nb=255, eType=gdal.GDT_UInt16)
-        QgsProject.instance().addMapLayer(lyr)
+
+        project = QgsProject()
+        project.addMapLayer(lyr)
+
         c = QgsMapCanvas()
+        c.setProject(project)
         c.setLayers([lyr])
-
-        d = QgsRasterLayerProperties(lyr, c)
-
-        if True:
-            for factory in MAPLAYER_CONFIGWIDGET_FACTORIES:
-                factory: QgsMapLayerConfigWidgetFactory
-                d.addPropertiesPageFactory(factory)
-
+        d = showLayerPropertiesDialog(lyr, canvas=c, modal=False)
         self.showGui(d)
-        del d
+        # d = QgsRasterLayerProperties(lyr, c)
+
+        # if True:
+        #     for factory in MAPLAYER_CONFIGWIDGET_FACTORIES:
+        #         factory: QgsMapLayerConfigWidgetFactory
+        #         d.addPropertiesPageFactory(factory)
+
         QgsProject.instance().removeAllMapLayers()
 
     @unittest.skip

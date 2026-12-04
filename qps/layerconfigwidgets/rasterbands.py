@@ -37,7 +37,7 @@ from ..layerconfigwidgets.core import QpsMapLayerConfigWidget
 from ..qgsrasterlayerproperties import QgsRasterLayerSpectralProperties
 from ..unitmodel import UnitLookup
 from ..utils import loadUi, printCaller, rendererXML, SignalBlocker, \
-    has_spyndex, band_descriptions, band_index, band_values
+    band_descriptions, band_index, band_values
 
 
 class RasterBandComboBox(QgsRasterBandComboBox):
@@ -190,9 +190,6 @@ class RasterBandConfigWidget(QpsMapLayerConfigWidget):
 
         self.cbBandCombinations.clear()
 
-        if not has_spyndex:
-            return
-
         sp = QgsRasterLayerSpectralProperties.fromRasterLayer(layer)
         mWL = sp.wavelengths()
         mWLUnit = sp.wavelengthUnits()[0]
@@ -212,9 +209,7 @@ class RasterBandConfigWidget(QpsMapLayerConfigWidget):
 
         self.mBandWLUnit = mWLUnit
 
-        from spyndex.axioms import Band
-
-        def createButton(band: Band, cb: QgsRasterBandComboBox) -> QToolButton:
+        def createButton(band, cb: QgsRasterBandComboBox) -> QToolButton:
             btn = QToolButton()
             btn.setText(band.short_name)
             tt = f'{band.long_name}<br>{band.min_wavelength} nm - {band.max_wavelength} nm'
@@ -251,6 +246,10 @@ class RasterBandConfigWidget(QpsMapLayerConfigWidget):
             if covers_all_bands:
                 combinations.append((name, rgb))
 
+        has_combinations = len(combinations) > 0
+        self.cbBandCombinations.setVisible(has_combinations)
+        self.labelBandCombination.setVisible(has_combinations)
+
         for (name, rgb) in combinations:
             self.cbBandCombinations.addItem(name, userData=rgb)
 
@@ -267,11 +266,18 @@ class RasterBandConfigWidget(QpsMapLayerConfigWidget):
             i = cb.currentIndex()
             if 0 <= i < len(self.mBandWL):
                 wl = self.mBandWL[i]
-                label.setText(f'{wl} {self.mBandWLUnit}')
+                if wl is not None:
+                    label.setText(f'{wl} {self.mBandWLUnit}')
+                    label.setToolTip(f'Selected band has wavelength: {wl} {self.mBandWLUnit}')
+                else:
+                    label.setText('')
+                    label.setToolTip('No wavelength information available for the selected band.')
 
     def onBandCombinationChanged(self):
 
         rgb = self.cbBandCombinations.currentData(Qt.ItemDataRole.UserRole)
+        if rgb is None:
+            return
 
         rgb_indices = band_values(
             rgb, self.mBandWL, [0 for w in self.mBandWL],
@@ -310,11 +316,11 @@ class RasterBandConfigWidget(QpsMapLayerConfigWidget):
 
         if isinstance(oldRenderer, QgsSingleBandGrayRenderer):
             newRenderer: QgsSingleBandGrayRenderer = oldRenderer.clone()
-            newRenderer.setGrayBand(self.cbS.currentBand())
+            newRenderer.setInputBand(self.cbS.currentBand())
 
         elif isinstance(oldRenderer, QgsSingleBandPseudoColorRenderer):
-            newRenderer: QgsSingleBandGrayRenderer = oldRenderer.clone()
-            newRenderer.setBand(self.cbS.currentBand())
+            newRenderer: QgsSingleBandPseudoColorRenderer = oldRenderer.clone()
+            newRenderer.setInputBand(self.cbS.currentBand())
 
         elif isinstance(newRenderer, QgsPalettedRasterRenderer):
             newRenderer = QgsPalettedRasterRenderer(oldRenderer.input(), self.cbS.currentBand(),

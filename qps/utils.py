@@ -52,7 +52,6 @@ from osgeo.ogr import OFSTBoolean, OFSTNone, OFTBinary, OFTDate, OFTDateTime, OF
     OFTString, \
     OFTStringList, OFTTime
 from osgeo.osr import SpatialReference
-
 from qgis.PyQt import uic
 from qgis.PyQt.QtCore import NULL, QByteArray, QDirIterator, QObject, QPoint, QPointF, QRect, Qt, QUrl, \
     QMetaType
@@ -78,10 +77,26 @@ from qgis.core import (QgsExpressionContextScope, QgsExpressionContext,
                        QgsFeatureRenderer, QgsSingleSymbolRenderer,
                        QgsMarkerSymbol, QgsExpressionContextUtils, QgsRenderContext, QgsSymbol, QgsProcessing)
 from qgis.gui import QgisInterface, QgsDialog, QgsGui, QgsMapCanvas, QgsMapLayerComboBox, QgsMessageViewer
+
 from .qgsrasterlayerproperties import QgsRasterLayerSpectralProperties
 from .unitmodel import UnitLookup, UnitConverterFunctionModel
 
 has_spyndex = importlib.util.find_spec('spyndex') is not None
+
+
+class _BandInfo(object):
+    """Fallback Band class when spyndex is not available.
+    Band definitions are from: https://github.com/awesome-spectral-indices/spyndex/blob/main/spyndex/data/bands.json
+    """
+
+    def __init__(self, cn, ln, min_wl, max_wl, sn):
+        self.common_name = cn
+        self.long_name = ln
+        self.min_wavelength = min_wl
+        self.max_wavelength = max_wl
+        self.short_name = sn
+
+
 if has_spyndex:
     from spyndex.axioms import constants as SPYNDEX_CONSTANTS
     from spyndex.axioms import bands as SPYNDEX_BANDS
@@ -91,12 +106,132 @@ if has_spyndex:
     SPYNDEX_BANDS = {k: v for k, v in SPYNDEX_BANDS.items()}
     SPYNDEX_INDICES = {k: v for k, v in SPYNDEX_INDICES.items()}
 
-
 else:
     SPYNDEX_CONSTANTS = dict()
-    SPYNDEX_BANDS = dict()
     SPYNDEX_INDICES = dict()
-    warnings.warn('spyndex is not installed, spectral indices will not be available')
+    warnings.warn('spyndex is not installed. spectral indices are not available. Use fallback for band descriptions.')
+
+    SPYNDEX_BANDS = {
+        'A': _BandInfo(
+            cn='coastal',
+            ln='Aerosols',
+            min_wl=400,
+            max_wl=455,
+            sn='A'
+        ),
+        'B': _BandInfo(
+            cn='blue',
+            ln='Blue',
+            min_wl=450,
+            max_wl=530,
+            sn='B'
+        ),
+        'G': _BandInfo(
+            cn='green',
+            ln='Green',
+            min_wl=510,
+            max_wl=600,
+            sn='G'
+        ),
+        'G1': _BandInfo(
+            cn='green05',
+            ln='Green 1',
+            min_wl=510,
+            max_wl=550,
+            sn='G1'
+        ),
+        'N': _BandInfo(
+            cn='nir',
+            ln='Near-Infrared (NIR)',
+            min_wl=760,
+            max_wl=900,
+            sn='N'
+        ),
+        'N2': _BandInfo(
+            cn='nir08',
+            ln='Near-Infrared (NIR) 2',
+            min_wl=850,
+            max_wl=880,
+            sn='N2'
+        ),
+        'R': _BandInfo(
+            cn='red',
+            ln='Red',
+            min_wl=620,
+            max_wl=690,
+            sn='R'
+        ),
+        'RE1': _BandInfo(
+            cn='rededge071',
+            ln='Red Edge 1',
+            min_wl=695,
+            max_wl=715,
+            sn='RE1'
+        ),
+        'RE2': _BandInfo(
+            cn='rededge075',
+            ln='Red Edge 2',
+            min_wl=730,
+            max_wl=750,
+            sn='RE2'
+        ),
+        'RE3': _BandInfo(
+            cn='rededge078',
+            ln='Red Edge 3',
+            min_wl=765,
+            max_wl=795,
+            sn='RE3'
+        ),
+        'S1': _BandInfo(
+            cn='swir16',
+            ln='Short-wave Infrared (SWIR) 1',
+            min_wl=1550,
+            max_wl=1750,
+            sn='S1'
+        ),
+        'S2': _BandInfo(
+            cn='swir22',
+            ln='Short-wave Infrared (SWIR) 2',
+            min_wl=2080,
+            max_wl=2350,
+            sn='S2'
+        ),
+        'T': _BandInfo(
+            cn='lwir',
+            ln='Thermal Infrared',
+            min_wl=10400,
+            max_wl=12500,
+            sn='T'
+        ),
+        'T1': _BandInfo(
+            cn='lwir11',
+            ln='Thermal Infrared 1',
+            min_wl=10600,
+            max_wl=11190,
+            sn='T1'
+        ),
+        'T2': _BandInfo(
+            cn='lwir12',
+            ln='Thermal Infrared 2',
+            min_wl=11500,
+            max_wl=12510,
+            sn='T2'
+        ),
+        'WV': _BandInfo(
+            cn='nir09',
+            ln='Water Vapour',
+            min_wl=930,
+            max_wl=960,
+            sn='WV'
+        ),
+        'Y': _BandInfo(
+            cn='yellow',
+            ln='Yellow',
+            min_wl=585,
+            max_wl=625,
+            sn='Y'
+        )
+    }
 
 QGIS_RESOURCE_WARNINGS = set()
 
@@ -4138,17 +4273,16 @@ def band_index(band: str, wl: List, wlu: str = 'nm', use_cache: bool = True) -> 
             wl_min = float(wl_min)
             wl_center = (wl_min + wl_max) / 2
 
-    elif has_spyndex:
-        if band not in SPYNDEX_BANDS:
-            raise Exception(f'Unknown band description: {band}')
-
+    elif band in SPYNDEX_BANDS:
         band_definition = SPYNDEX_BANDS[band]
         wl_min = band_definition.min_wavelength
         wl_max = band_definition.max_wavelength
-
         wl_center = (wl_min + wl_max) / 2
     else:
-        raise Exception(f'Unknown band description: {band}. Install spyndex package')
+        if not has_spyndex:
+            raise Exception(f'Unknown band description: {band}. Install spyndex package')
+        else:
+            raise Exception(f'Unknown band description: {band}')
 
     # convert wavelength vector to nanometers
     CM = UnitConverterFunctionModel.instance()
@@ -4173,7 +4307,7 @@ def band_index(band: str, wl: List, wlu: str = 'nm', use_cache: bool = True) -> 
 
 def band_descriptions(wl: List, wlu: str = 'nm') -> List[Dict[str, dict]]:
     """
-    Returns a list of spyndex band descriptions that fall into
+    Returns a list of band descriptions that fall into
     the range of wavelength defined by wavelength vector `wl`.
     :param wl: wavelength vector
     :param wlu: wavelength unit, default is 'nm'
@@ -4192,9 +4326,7 @@ def band_descriptions(wl: List, wlu: str = 'nm') -> List[Dict[str, dict]]:
         return []
 
     wl_min, wl_max = min(wl2), max(wl2)
-
     for b in SPYNDEX_BANDS.values():
-
         b_min, b_max = b.min_wavelength, b.max_wavelength
 
         if (

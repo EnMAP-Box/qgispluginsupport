@@ -551,10 +551,67 @@ class TestCase(QgisTestCase):
     def tearDownClass(cls):
         cls.check_empty_layerstore(str(cls.__class__))
 
+    @staticmethod
+    def positionWidgetsTiled(widgets: List[QWidget], spacing: int = 10, start_x: int = 0, start_y: int = 100) -> None:
+        """
+        Positions widgets next to each other horizontally to avoid overlap.
+
+        This method sets the window position before showing the widget.
+        Note: On Wayland and some other compositors, the window manager may
+        still reposition windows for security reasons.
+
+        :param widgets: List of QWidget instances to position
+        :param spacing: Pixel spacing between widgets
+        :param start_x: Starting x position for the first widget
+        :param start_y: Starting y position for all widgets
+        """
+
+        # Process events to ensure geometry changes are applied before show
+        app = QApplication.instance()
+        if isinstance(app, QApplication):
+            app.processEvents()
+
+        if not widgets:
+            return
+
+        current_x = start_x
+
+        for widget in widgets:
+            if widget is None:
+                continue
+
+            # Get the widget's desired size
+            # Use geometry() if available (works even for hidden widgets with explicit size)
+            # Fall back to sizeHint() if geometry() returns invalid values
+            w_width = widget.geometry().width()
+            w_height = widget.geometry().height()
+
+            if w_width <= 0 or w_width == -1:
+                w_width = widget.sizeHint().width()
+            if w_height <= 0 or w_height == -1:
+                w_height = widget.sizeHint().height()
+
+            # Fallback if both methods return invalid values
+            if w_width <= 0 or w_width == -1:
+                w_width = 300  # Default width
+            if w_height <= 0 or w_height == -1:
+                w_height = 400  # Default height
+
+            # Position the widget
+            # Use move() to set position, then adjustSize() to ensure geometry is calculated
+            widget.move(current_x, start_y)
+            # widget.adjustSize()
+
+            # Update current_x for next widget
+            current_x += w_width + spacing
+
     @classmethod
     def showGui(cls, widgets: Union[QWidget, List[QWidget]] = None) -> bool:
         """
-        Call this to show GUI(s) in case we do not run within a CI system
+        Call this to show GUI(s) in case we do not run within a CI system.
+        Widgets are positioned next to each other (tiled horizontally) to avoid overlap.
+
+        If multiple widgets are provided, they are tiled within a main window.
         """
 
         if widgets is None:
@@ -562,17 +619,23 @@ class TestCase(QgisTestCase):
         if not isinstance(widgets, list):
             widgets = [widgets]
 
-        keepOpen = False
-
         for w in widgets:
             if isinstance(w, QWidget):
                 w.show()
-                keepOpen = True
             elif callable(w):
                 w()
 
         if cls.runsInCI():
             return False
+
+        # Position widgets next to each other
+        # Filter to only QWidget instances
+        widget_list = [w for w in widgets if isinstance(w, QWidget)]
+        if len(widget_list) > 0:
+            cls.positionWidgetsTiled(widget_list)
+            keepOpen = True
+        else:
+            keepOpen = False
 
         app = QApplication.instance()
         if isinstance(app, QApplication) and keepOpen:
@@ -1303,10 +1366,10 @@ class TestObjects(object):
                             crs=None, gt=None,
                             eType: int = gdal.GDT_Int16,
                             nc: int = 0,
-                            path: Union[str, Path] = None,
-                            drv: Union[str, gdal.Driver] = None,
-                            wlu: str = None,
-                            pixel_size: float = None,
+                            path: Union[None, str, Path] = None,
+                            drv: Union[None, str, gdal.Driver] = None,
+                            wlu: str | None = None,
+                            pixel_size: float | int | None = None,
                             add_wl: bool = True,
                             no_data_rectangle: int = 0,
                             no_data_value: Union[int, float] = -9999) -> gdal.Dataset:
