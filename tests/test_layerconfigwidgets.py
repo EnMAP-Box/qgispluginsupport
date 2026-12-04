@@ -124,18 +124,33 @@ class LayerConfigWidgetsTests(TestCase):
 
         lyrR = TestObjects.createRasterLayer(nb=200)
         lyrV = TestObjects.createVectorLayer()
-        cR = self.canvasWithLayer(lyrR)
+        canvas = self.canvasWithLayer(lyrR)
 
         f = RasterBandConfigWidgetFactory()
         self.assertIsInstance(f, QgsMapLayerConfigWidgetFactory)
         self.assertTrue(f.supportsLayer(lyrR))
         self.assertFalse(f.supportsLayer(lyrV))
-        w = f.createWidget(lyrR, cR, dockWidget=False)
+        w = f.createWidget(lyrR, canvas, dockWidget=False)
         self.assertIsInstance(w, RasterBandConfigWidget)
-        w.changed.connect(w.apply)
-        self.assertIsInstance(w, RasterBandConfigWidget)
+        if hasattr(w, 'changed'):
+            # available in QGIS 4.4.
+            w.changed.connect(w.apply)
 
-        self.showGui([cR, w])
+        bt = QPushButton('Apply')
+
+        def onApply():
+            w.apply()
+            canvas.refresh()
+
+        bt.clicked.connect(onApply)
+        layout = QVBoxLayout()
+        layout.addWidget(canvas)
+        layout.addWidget(w)
+        layout.addWidget(bt)
+
+        widget = QWidget()
+        widget.setLayout(layout)
+        self.showGui(widget)
 
     def test_gdalmetadata(self):
         layer = TestObjects.createRasterLayer(nb=10)

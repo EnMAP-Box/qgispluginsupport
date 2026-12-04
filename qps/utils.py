@@ -4273,17 +4273,16 @@ def band_index(band: str, wl: List, wlu: str = 'nm', use_cache: bool = True) -> 
             wl_min = float(wl_min)
             wl_center = (wl_min + wl_max) / 2
 
-    if band not in SPYNDEX_BANDS:
+    elif band in SPYNDEX_BANDS:
+        band_definition = SPYNDEX_BANDS[band]
+        wl_min = band_definition.min_wavelength
+        wl_max = band_definition.max_wavelength
+        wl_center = (wl_min + wl_max) / 2
+    else:
         if not has_spyndex:
             raise Exception(f'Unknown band description: {band}. Install spyndex package')
         else:
             raise Exception(f'Unknown band description: {band}')
-
-    band_definition = SPYNDEX_BANDS[band]
-    wl_min = band_definition.min_wavelength
-    wl_max = band_definition.max_wavelength
-
-    wl_center = (wl_min + wl_max) / 2
 
     # convert wavelength vector to nanometers
     CM = UnitConverterFunctionModel.instance()

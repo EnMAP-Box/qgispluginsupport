@@ -1,5 +1,4 @@
 import datetime
-import importlib
 import random
 import unittest
 
@@ -7,16 +6,15 @@ from qgis.PyQt.QtCore import QMetaType
 from qgis.core import QgsExpression, QgsExpressionContext, QgsProject, QgsExpressionContextUtils
 from qgis.core import QgsFields, QgsField, QgsFeature
 from qgis.core import QgsRasterLayer
+
 from qps.expressionfunctions import SpectralData
 from qps.qgsrasterlayerproperties import QgsRasterLayerSpectralProperties
 from qps.speclib.core.spectrallibrary import SpectralLibraryUtils
 from qps.speclib.core.spectralprofile import ProfileEncoding
 from qps.testing import start_app, TestCase, TestObjects
-from qps.utils import BAND_INDEX_CACHE, band_index, band_descriptions, band_values
+from qps.utils import BAND_INDEX_CACHE, band_index, band_descriptions, band_values, has_spyndex
 
 start_app()
-
-has_spyndex = importlib.util.find_spec('spyndex')
 
 
 class SpectralDataTests(TestCase):
