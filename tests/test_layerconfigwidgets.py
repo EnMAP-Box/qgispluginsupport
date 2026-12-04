@@ -14,12 +14,12 @@ import unittest
 from typing import Match
 
 from osgeo import gdal
-
 from qgis.PyQt.QtCore import QMetaType
 from qgis.PyQt.QtWidgets import QHBoxLayout, QPushButton, QTableView, QVBoxLayout, QWidget
 from qgis.core import QgsField, QgsProject, QgsRasterLayer
 from qgis.gui import QgsMapCanvas, QgsMapLayerComboBox, QgsMapLayerConfigWidget, QgsMapLayerConfigWidgetFactory, \
     QgsRasterTransparencyWidget
+
 from qps.layerconfigwidgets.gdalmetadata import RX_OGR_URI, GDALMetadataModelConfigWidget
 from qps.layerconfigwidgets.rasterbands import RasterBandComboBox
 from qps.testing import TestCase, TestObjects, start_app
@@ -131,6 +131,8 @@ class LayerConfigWidgetsTests(TestCase):
         self.assertTrue(f.supportsLayer(lyrR))
         self.assertFalse(f.supportsLayer(lyrV))
         w = f.createWidget(lyrR, cR, dockWidget=False)
+        self.assertIsInstance(w, RasterBandConfigWidget)
+        w.changed.connect(w.apply)
         self.assertIsInstance(w, RasterBandConfigWidget)
 
         self.showGui([cR, w])

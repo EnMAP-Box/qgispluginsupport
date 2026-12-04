@@ -213,8 +213,9 @@ def unregisterExpressionFunctions():
 
 def registerMapLayerConfigWidgetFactories():
     from .layerconfigwidgets.gdalmetadata import GDALMetadataConfigWidgetFactory
-
+    from .layerconfigwidgets.rasterbands import RasterBandConfigWidgetFactory
     registerMapLayerConfigWidgetFactory(GDALMetadataConfigWidgetFactory())
+    registerMapLayerConfigWidgetFactory(RasterBandConfigWidgetFactory())
 
 
 def unregisterMapLayerConfigWidgetFactories():
