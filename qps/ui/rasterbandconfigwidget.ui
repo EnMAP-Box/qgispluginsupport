@@ -6,7 +6,7 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>370</width>
+    <width>378</width>
     <height>339</height>
    </rect>
   </property>
@@ -135,7 +135,7 @@
       </layout>
      </widget>
      <widget class="QWidget" name="pageMultiBand">
-      <layout class="QGridLayout" name="gridLayout" columnstretch="0,0,0">
+      <layout class="QGridLayout" name="gridLayout" columnstretch="0,0,10">
        <property name="leftMargin">
         <number>2</number>
        </property>
@@ -242,6 +242,12 @@
        </item>
        <item row="3" column="1">
         <widget class="QLabel" name="labelWLR">
+         <property name="sizePolicy">
+          <sizepolicy hsizetype="MinimumExpanding" vsizetype="Preferred">
+           <horstretch>0</horstretch>
+           <verstretch>0</verstretch>
+          </sizepolicy>
+         </property>
          <property name="text">
           <string/>
          </property>
@@ -281,6 +287,12 @@
        </item>
        <item row="9" column="1">
         <widget class="QLabel" name="labelWLB">
+         <property name="sizePolicy">
+          <sizepolicy hsizetype="MinimumExpanding" vsizetype="Preferred">
+           <horstretch>0</horstretch>
+           <verstretch>0</verstretch>
+          </sizepolicy>
+         </property>
          <property name="text">
           <string/>
          </property>
@@ -298,6 +310,12 @@
        </item>
        <item row="6" column="1">
         <widget class="QLabel" name="labelWLG">
+         <property name="sizePolicy">
+          <sizepolicy hsizetype="MinimumExpanding" vsizetype="Preferred">
+           <horstretch>0</horstretch>
+           <verstretch>0</verstretch>
+          </sizepolicy>
+         </property>
          <property name="text">
           <string/>
          </property>
