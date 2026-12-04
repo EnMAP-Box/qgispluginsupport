@@ -306,11 +306,12 @@ class RasterBandConfigWidget(QpsMapLayerConfigWidget):
 
     def syncToLayer(self, *args):
         super().syncToLayer(*args)
+        # renderer = self.renderer()
         renderer = self.mLayer.renderer().clone()
         self.setRenderer(renderer)
 
     def renderer(self) -> QgsRasterRenderer:
-        printCaller(prefix=id(self))
+        # printCaller(prefix=id(self))
         oldRenderer = self.mLayer.renderer()
         newRenderer: QgsRasterRenderer = None
 
@@ -403,6 +404,10 @@ class RasterBandConfigWidget(QpsMapLayerConfigWidget):
 
     def apply(self):
         # printCaller(suffix='apply called')
+        if not self.isVisible():
+            # only apply changes if the config widget is visible
+            # this way we avoid overwriting changed to the renderer caused by other widgets
+            return
         newRenderer = self.renderer()
         if rendererXML(self.mLayer.renderer()).toString() == self.mRendererXMLString:
             # no need to replace the renderer

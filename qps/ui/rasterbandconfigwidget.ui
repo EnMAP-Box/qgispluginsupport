@@ -15,11 +15,34 @@
   </property>
   <layout class="QVBoxLayout" name="verticalLayout_2">
    <item>
-    <widget class="QLabel" name="labelRenderType">
-     <property name="text">
-      <string>&lt;Render Type&gt;</string>
+    <layout class="QHBoxLayout" name="horizontalLayout">
+     <property name="spacing">
+      <number>2</number>
      </property>
-    </widget>
+     <property name="topMargin">
+      <number>0</number>
+     </property>
+     <item>
+      <widget class="QLabel" name="label_3">
+       <property name="text">
+        <string>Renderer type:</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLabel" name="labelRenderType">
+       <property name="sizePolicy">
+        <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
+         <horstretch>2</horstretch>
+         <verstretch>0</verstretch>
+        </sizepolicy>
+       </property>
+       <property name="text">
+        <string>&lt;Render Type&gt;</string>
+       </property>
+      </widget>
+     </item>
+    </layout>
    </item>
    <item>
     <widget class="QStackedWidget" name="renderBandWidget">
@@ -112,7 +135,7 @@
       </layout>
      </widget>
      <widget class="QWidget" name="pageMultiBand">
-      <layout class="QGridLayout" name="gridLayout" columnstretch="0,0,10">
+      <layout class="QGridLayout" name="gridLayout" columnstretch="0,0,0">
        <property name="leftMargin">
         <number>2</number>
        </property>
@@ -128,6 +151,19 @@
        <property name="spacing">
         <number>2</number>
        </property>
+       <item row="9" column="2">
+        <widget class="QSlider" name="sliderB">
+         <property name="sizePolicy">
+          <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+           <horstretch>1</horstretch>
+           <verstretch>0</verstretch>
+          </sizepolicy>
+         </property>
+         <property name="orientation">
+          <enum>Qt::Orientation::Horizontal</enum>
+         </property>
+        </widget>
+       </item>
        <item row="10" column="1" colspan="2">
         <layout class="QHBoxLayout" name="layoutB">
          <property name="spacing">
@@ -148,68 +184,6 @@
          </property>
         </widget>
        </item>
-       <item row="3" column="1">
-        <widget class="QLabel" name="labelWLR">
-         <property name="text">
-          <string/>
-         </property>
-        </widget>
-       </item>
-       <item row="3" column="2">
-        <widget class="QSlider" name="sliderR">
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-           <horstretch>1</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="orientation">
-          <enum>Qt::Orientation::Horizontal</enum>
-         </property>
-        </widget>
-       </item>
-       <item row="6" column="2">
-        <widget class="QSlider" name="sliderG">
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-           <horstretch>1</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="orientation">
-          <enum>Qt::Orientation::Horizontal</enum>
-         </property>
-        </widget>
-       </item>
-       <item row="2" column="0">
-        <widget class="QLabel" name="labelR">
-         <property name="toolTip">
-          <string>Red band</string>
-         </property>
-         <property name="text">
-          <string>R</string>
-         </property>
-        </widget>
-       </item>
-       <item row="8" column="1" colspan="2">
-        <widget class="RasterBandComboBox" name="cbB">
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-           <horstretch>1</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="toolTip">
-          <string>Select the band for blue color values</string>
-         </property>
-         <property name="editable">
-          <bool>true</bool>
-         </property>
-         <property name="placeholderText">
-          <string>select band</string>
-         </property>
-        </widget>
-       </item>
        <item row="4" column="1" colspan="2">
         <layout class="QHBoxLayout" name="layoutR">
          <property name="spacing">
@@ -220,10 +194,10 @@
          </property>
         </layout>
        </item>
-       <item row="9" column="1">
-        <widget class="QLabel" name="labelWLB">
-         <property name="text">
-          <string/>
+       <item row="1" column="0" colspan="3">
+        <widget class="QComboBox" name="cbBandCombinations">
+         <property name="toolTip">
+          <string>Select a predefined combination of raster bands</string>
          </property>
         </widget>
        </item>
@@ -237,46 +211,13 @@
          </property>
         </layout>
        </item>
-       <item row="5" column="0">
-        <widget class="QLabel" name="labelG">
+       <item row="2" column="0">
+        <widget class="QLabel" name="labelR">
          <property name="toolTip">
-          <string>Green band</string>
+          <string>Red band</string>
          </property>
          <property name="text">
-          <string>G</string>
-         </property>
-        </widget>
-       </item>
-       <item row="2" column="1" colspan="2">
-        <widget class="RasterBandComboBox" name="cbR">
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-           <horstretch>1</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="toolTip">
-          <string>Select the band for red color values</string>
-         </property>
-         <property name="editable">
-          <bool>true</bool>
-         </property>
-         <property name="placeholderText">
-          <string>select band</string>
-         </property>
-        </widget>
-       </item>
-       <item row="6" column="1">
-        <widget class="QLabel" name="labelWLG">
-         <property name="text">
-          <string/>
-         </property>
-        </widget>
-       </item>
-       <item row="1" column="0" colspan="3">
-        <widget class="QComboBox" name="cbBandCombinations">
-         <property name="toolTip">
-          <string>Select a predefined combination of raster bands</string>
+          <string>R</string>
          </property>
         </widget>
        </item>
@@ -299,8 +240,34 @@
          </property>
         </widget>
        </item>
-       <item row="9" column="2">
-        <widget class="QSlider" name="sliderB">
+       <item row="3" column="1">
+        <widget class="QLabel" name="labelWLR">
+         <property name="text">
+          <string/>
+         </property>
+        </widget>
+       </item>
+       <item row="2" column="1" colspan="2">
+        <widget class="RasterBandComboBox" name="cbR">
+         <property name="sizePolicy">
+          <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+           <horstretch>1</horstretch>
+           <verstretch>0</verstretch>
+          </sizepolicy>
+         </property>
+         <property name="toolTip">
+          <string>Select the band for red color values</string>
+         </property>
+         <property name="editable">
+          <bool>true</bool>
+         </property>
+         <property name="placeholderText">
+          <string>select band</string>
+         </property>
+        </widget>
+       </item>
+       <item row="3" column="2">
+        <widget class="QSlider" name="sliderR">
          <property name="sizePolicy">
           <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
            <horstretch>1</horstretch>
@@ -312,6 +279,13 @@
          </property>
         </widget>
        </item>
+       <item row="9" column="1">
+        <widget class="QLabel" name="labelWLB">
+         <property name="text">
+          <string/>
+         </property>
+        </widget>
+       </item>
        <item row="0" column="0" colspan="3">
         <widget class="QLabel" name="labelBandCombination">
          <property name="toolTip">
@@ -319,6 +293,55 @@
          </property>
          <property name="text">
           <string>Band Combination</string>
+         </property>
+        </widget>
+       </item>
+       <item row="6" column="1">
+        <widget class="QLabel" name="labelWLG">
+         <property name="text">
+          <string/>
+         </property>
+        </widget>
+       </item>
+       <item row="8" column="1" colspan="2">
+        <widget class="RasterBandComboBox" name="cbB">
+         <property name="sizePolicy">
+          <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+           <horstretch>1</horstretch>
+           <verstretch>0</verstretch>
+          </sizepolicy>
+         </property>
+         <property name="toolTip">
+          <string>Select the band for blue color values</string>
+         </property>
+         <property name="editable">
+          <bool>true</bool>
+         </property>
+         <property name="placeholderText">
+          <string>select band</string>
+         </property>
+        </widget>
+       </item>
+       <item row="6" column="2">
+        <widget class="QSlider" name="sliderG">
+         <property name="sizePolicy">
+          <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+           <horstretch>1</horstretch>
+           <verstretch>0</verstretch>
+          </sizepolicy>
+         </property>
+         <property name="orientation">
+          <enum>Qt::Orientation::Horizontal</enum>
+         </property>
+        </widget>
+       </item>
+       <item row="5" column="0">
+        <widget class="QLabel" name="labelG">
+         <property name="toolTip">
+          <string>Green band</string>
+         </property>
+         <property name="text">
+          <string>G</string>
          </property>
         </widget>
        </item>
