@@ -10,7 +10,6 @@ from typing import Any, Dict, Iterable, Iterator, List, Set, Tuple, Union, Optio
 
 import numpy as np
 from numpy import nan
-
 from qgis.PyQt.QtCore import (
     NULL, QAbstractListModel, QItemSelection, QModelIndex, QObject, QRect, QRectF, QSize,
     QSortFilterProxyModel, Qt, pyqtSignal, QMetaType)
@@ -30,6 +29,7 @@ from qgis.core import QgsProject, QgsMapLayerModel
 from qgis.gui import (
     QgsColorButton, QgsDockWidget, QgsDoubleSpinBox, QgsFieldExpressionWidget, QgsFilterLineEdit,
     QgsMapCanvas)
+
 from .spectrallibrarylistmodel import SpectralLibraryListModel
 from .spectrallibrarywidget import SpectralLibraryWidget
 from .spectralprofilecandidates import SpectralProfileCandidates
@@ -1842,6 +1842,7 @@ class SpectralProfileBridge(TreeModel):
         return new_features  # , PLOT_STYLES
 
     def spectralLibraryModel(self) -> SpectralLibraryListModel:
+        self.mDstModel.invalidateFilter()  # enforce
         return self.mDstModel
 
     def destinations(self) -> List[QgsVectorLayer]:
