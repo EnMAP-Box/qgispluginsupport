@@ -35,7 +35,8 @@ RUN pip install --break-system-packages --no-cache-dir \
     bandit \
     coverage-badge \
     pystac \
-    spyndex
+    spyndex \
+    pytest-cov
 
 RUN bash /tmp/qgis_setup.sh
 RUN cd /usr/src
