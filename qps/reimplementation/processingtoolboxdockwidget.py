@@ -3,26 +3,24 @@
     processingtoolboxdockwidget.py
     ---------------------
     Date                 : November 2026
-    Copyright            : (C) 2026 by QGIS Plugin Support
-    Email                : info at qgis dot org
+    Copyright            : (C) 2026 Benjamin Jakimow
+    Email                : benjamin.jakimow@geo.hu-berlin.de
 ***************************************************************************
 *                                                                         *
 *   This program is free software; you can redistribute it and/or modify  *
 *   it under the terms of the GNU General Public License as published by  *
-*   the Free Software Foundation; either version 2 of the License, or     *
+*   the Free Software Foundation; either version 3 of the License, or     *
 *   (at your option) any later version.                                   *
 *                                                                         *
 ***************************************************************************
 """
-
-__author__ = "Benjamin Jakimow"
-__date__ = "November 2026"
 
 import warnings
 from typing import List
 
 from qgis.PyQt.QtCore import QSize, pyqtSignal
 from qgis.PyQt.QtCore import Qt, QCoreApplication
+from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import QAction, QMenu, QToolButton, QWidget, QVBoxLayout
 from qgis.PyQt.QtWidgets import QToolBar, QWidgetAction
 from qgis.core import QgsApplication, QgsProcessingProvider, QgsSettings, Qgis
@@ -179,7 +177,7 @@ class ProcessingToolboxDockWidget(QgsDockWidget):
 
         # Initialize actions and provider buttons
         self.initializeActions()
-        self.syncProviderButtons()
+        # self.syncProviderButtons()
 
     def initializeActions(self):
         """
@@ -189,19 +187,21 @@ class ProcessingToolboxDockWidget(QgsDockWidget):
             QGIS 4.4+ has specific actions like history, in-place editing, options.
             For earlier versions, this is a placeholder.
         """
+        from qgis.utils import iface as _iface
 
-        optionsAction = QAction(QgsApplication.getThemeIcon('mActionOptions.svg'), 'Options', self)
-        optionsAction.setObjectName('optionsAction')
+        actionOptions = QAction(QgsApplication.getThemeIcon('mActionOptions.svg'), 'Options', self)
+        actionOptions.setObjectName('optionsAction')
 
         def onShowOptionsDialog():
-            from qgis.utils import iface as _iface
-            if isinstance(_iface, QgisInterface):
+            if isinstance(_iface, QgisInterface) and hasattr(_iface, 'showOptionsDialog'):
                 _iface.showOptionsDialog(self, 'processingOptions')
 
-        optionsAction.triggered.connect(onShowOptionsDialog)
+        actionOptions.triggered.connect(onShowOptionsDialog)
 
-        self._toolbarActions['__options__'] = [optionsAction]
-        self.processingToolbar.addAction(optionsAction)
+        self._toolbarActions['__options__'] = [actionOptions]
+
+        self.processingToolbar.addSeparator()
+        self.processingToolbar.addAction(actionOptions)
 
         for provider in QgsApplication.processingRegistry().providers():
             if provider.isActive():
@@ -360,9 +360,10 @@ class ProcessingToolboxDockWidget(QgsDockWidget):
 
         :param providerId: ID of the added provider
         """
-        provider = QgsApplication.processingRegistry().providerById(providerId)
-        if isinstance(provider, QgsProcessingProvider):
-            self.addProviderActions(provider)
+        if reg := QgsApplication.processingRegistry():
+            provider = reg.providerById(providerId)
+            if isinstance(provider, QgsProcessingProvider):
+                self.addProviderActions(provider)
 
     def providerRemoved(self, providerId: str):
         """
@@ -370,9 +371,10 @@ class ProcessingToolboxDockWidget(QgsDockWidget):
 
         :param providerId: ID of the removed provider
         """
-        provider = QgsApplication.processingRegistry().providerById(providerId)
-        if isinstance(provider, QgsProcessingProvider):
-            self.removeProviderActions(provider)
+        if reg := QgsApplication.processingRegistry():
+            provider = reg.providerById(providerId)
+            if isinstance(provider, QgsProcessingProvider):
+                self.removeProviderActions(provider)
 
     def removeProviderActions(self, provider: QgsProcessingProvider):
 
@@ -420,12 +422,29 @@ class ProcessingToolboxDockWidget(QgsDockWidget):
         menu.setObjectName(f"{provider.id()}_menu")
 
         new_actions = []
+
         for toolboxAction in actions:
-            if isinstance(toolboxAction, QAction):
-                action = QAction(toolboxAction.name, menu)
-                action.setObjectName(toolboxAction.name)
+            aname = aicon = aexecute = None
+            if hasattr(toolboxAction, 'actionName'):
+                aname = toolboxAction.actionName()
+            elif hasattr(toolboxAction, 'name'):
+                aname = toolboxAction.name()
+
+            if hasattr(toolboxAction, 'icon'):
+                aicon = toolboxAction.icon()
+            elif hasattr(toolboxAction, 'getIcon'):
+                aicon = toolboxAction.getIcon()
+
+            if hasattr(toolboxAction, 'execute'):
+                aexecute = toolboxAction.execute
+
+            if aexecute is not None and isinstance(aname, str):
+                action = QAction(aname, menu)
+                action.setObjectName(aname)
                 action.setData(self)
-                action.triggered.connect(toolboxAction.execute)
+                if isinstance(aicon, QIcon):
+                    action.setIcon(aicon)
+                action.triggered.connect(aexecute)
                 menu.addAction(action)
                 new_actions.append(action)
 
