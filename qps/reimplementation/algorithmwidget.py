@@ -4,7 +4,7 @@ import warnings
 from typing import Optional
 
 from processing.core.ProcessingConfig import ProcessingConfig
-from processing.gui.AlgorithmExecutor import execute, execute_in_place
+from processing.gui.AlgorithmExecutor import execute_in_place
 from processing.gui.BatchAlgorithmDialog import BatchAlgorithmDialog
 from qgis.PyQt import sip
 from qgis.PyQt.QtCore import QCoreApplication
@@ -381,9 +381,8 @@ class AlgorithmWidget(ProcessingAlgorithmWidget):
                         self.algorithm(), parameters, self.context, self.feedback
                     )
                 else:
-                    ok, results = execute(
-                        self.algorithm(), parameters, self.context, self.feedback
-                    )
+                    alg = self.algorithm()
+                    results, ok = alg.run(parameters, self.context, self.feedback)
                 self.feedback.progressChanged.disconnect()
                 self.proxy_progress.finalize(ok)
                 on_complete(ok, results)
