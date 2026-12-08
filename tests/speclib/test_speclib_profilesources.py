@@ -9,6 +9,7 @@ from qgis.PyQt.QtWidgets import QHBoxLayout, QPushButton, QSplitter, QVBoxLayout
 from qgis.core import edit, Qgis, QgsExpressionContext, QgsFeature, QgsField, QgsGeometry, QgsMapToPixel, QgsPoint, \
     QgsPointXY, QgsProject, QgsRaster, QgsRasterDataProvider, QgsRasterLayer, QgsVectorLayer, QgsWkbTypes
 from qgis.gui import QgsDualView, QgsMapCanvas
+
 from qps import initAll
 from qps.maptools import CursorLocationMapTool
 from qps.speclib.core.spectrallibrary import SpectralLibraryUtils
@@ -205,14 +206,19 @@ class SpectralProcessingTests(TestCase):
                              )
 
     def test_SpectralProfileSourcePanel_gui(self):
-        from qps import registerEditorWidgets, initResources
-        initResources()
-        registerEditorWidgets()
 
-        sources, (slw1, slw2) = self.createTestObjects()
+        project = QgsProject()
+        sources, (slw1, slw2) = self.createTestObjects(project)
         sources.append(TestObjects.createMultiMaskExample(nb=10, ns=30, nl=50))
+
+        project = QgsProject()
+        project.addMapLayers(sources)
+        project.addMapLayers(slw1.spectralLibraries())
+        project.addMapLayers(slw2.spectralLibraries())
+
         canvas = QgsMapCanvas()
         canvas.setLayers(sources)
+        canvas.setProject(project)
         canvas.setDestinationCrs(sources[0].crs())
         canvas.zoomToFullExtent()
         canvas.setExtent(sources[0].extent())
@@ -222,7 +228,8 @@ class SpectralProcessingTests(TestCase):
 
         _ = SpatialPoint.fromMapCanvasCenter(canvas)
 
-        panel = SpectralProfileSourcePanel()
+        panel = SpectralProfileSourcePanel(project=project)
+
         panel.mBridge.addSources(sources)
         panel.mBridge.addSpectralLibraryWidgets([slw1, slw2])
         panel.createRelation()
@@ -250,15 +257,10 @@ class SpectralProcessingTests(TestCase):
         canvas.setLayers(speclibs + canvas.layers())
         self.showGui(splitH)
 
-        QgsProject.instance().removeAllMapLayers()
-
     def test_SpectralProfileSourcePanel(self):
 
-        from qps import registerEditorWidgets, initResources
-        initResources()
-        registerEditorWidgets()
-
-        sources, spectralLibraryWidgets = self.createTestObjects()
+        project = QgsProject()
+        sources, spectralLibraryWidgets = self.createTestObjects(project)
         sources.append(TestObjects.createMultiMaskExample(nb=10, ns=30, nl=50))
         canvas = QgsMapCanvas()
         canvas.setLayers(sources)
@@ -313,7 +315,7 @@ class SpectralProcessingTests(TestCase):
 
         slw.close()
 
-        (src1, src2), (slw1, slw2) = self.createTestObjects()
+        (src1, src2), (slw1, slw2) = self.createTestObjects(project)
         sl1 = slw1.plotModel().visualizations()[0].layer()
 
         with edit(sl1):
@@ -433,7 +435,6 @@ class SpectralProcessingTests(TestCase):
         speclibs = [sl for sl in panel.spectralProfileBridge().destinations()]
         canvas.setLayers(speclibs + canvas.layers())
         self.showGui(splitH)
-        QgsProject.instance().removeAllMapLayers()
 
     def validate_profile_data(self, profileData, lyr: QgsRasterLayer, ptR: QgsPointXY):
 
@@ -699,7 +700,7 @@ class SpectralProcessingTests(TestCase):
                 self.assertTrue(isProfileValueDict(d))
                 self.assertIsInstance(c, QgsExpressionContext)
 
-    def createTestObjects(self) -> Tuple[
+    def createTestObjects(self, project: QgsProject) -> Tuple[
         List[QgsRasterLayer], List[SpectralLibraryWidget]
     ]:
         n_profiles_per_n_bands = 5
@@ -727,8 +728,12 @@ class SpectralProcessingTests(TestCase):
 
         sl.commitChanges()
 
-        slw1 = SpectralLibraryWidget(speclib=sl)
-        slw2 = SpectralLibraryWidget(speclib=sl)
+        project.addMapLayers([lyr1, lyr2, sl])
+        slw1 = SpectralLibraryWidget(speclib=sl, project=project)
+        slw2 = SpectralLibraryWidget(speclib=sl, project=project)
+
+        project.addMapLayers(slw1.spectralLibraries())
+        project.addMapLayers(slw2.spectralLibraries())
 
         widgets = [slw1, slw2]
         sources = [lyr1, lyr2]
@@ -773,10 +778,10 @@ class SpectralProcessingTests(TestCase):
             self.assertEqual(v, f)
 
     def test_SpectralFeatureGenerator(self):
+        project = QgsProject()
+        sources, widgets = self.createTestObjects(project)
 
-        sources, widgets = self.createTestObjects()
-
-        model = SpectralProfileBridge()
+        model = SpectralProfileBridge(project=project)
         model.addSources(MapCanvasLayerProfileSource())
         model.addSources(MapCanvasLayerProfileSource(mode=MapCanvasLayerProfileSource.MODE_LAST_LAYER))
         model.addSources(sources)
@@ -794,8 +799,6 @@ class SpectralProcessingTests(TestCase):
         delegate.setItemDelegates(tv)
         delegate.setBridge(model)
         self.showGui(tv)
-
-        QgsProject.instance().removeAllMapLayers()
 
 
 if __name__ == '__main__':
