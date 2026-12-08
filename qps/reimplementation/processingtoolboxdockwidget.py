@@ -425,17 +425,23 @@ class ProcessingToolboxDockWidget(QgsDockWidget):
 
         for toolboxAction in actions:
             aname = aicon = aexecute = None
+            # make backward compatible to QGIS 4.2 and 4.4
             if hasattr(toolboxAction, 'actionName'):
                 aname = toolboxAction.actionName()
             elif hasattr(toolboxAction, 'name'):
-                aname = toolboxAction.name()
+                if callable(toolboxAction.name):
+                    aname = toolboxAction.name()
+                else:
+                    aname = toolboxAction.name
 
             if hasattr(toolboxAction, 'icon'):
                 aicon = toolboxAction.icon()
             elif hasattr(toolboxAction, 'getIcon'):
                 aicon = toolboxAction.getIcon()
 
-            if hasattr(toolboxAction, 'execute'):
+            if hasattr(toolboxAction, 'trigger'):
+                aexecute = toolboxAction.trigger
+            elif hasattr(toolboxAction, 'execute'):
                 aexecute = toolboxAction.execute
 
             if aexecute is not None and isinstance(aname, str):
