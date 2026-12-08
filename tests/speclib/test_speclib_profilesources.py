@@ -272,7 +272,7 @@ class SpectralProcessingTests(TestCase):
 
         center = SpatialPoint.fromMapCanvasCenter(canvas)
 
-        panel = SpectralProfileSourcePanel()
+        panel = SpectralProfileSourcePanel(project=project)
         # panel.mBridge.addSources(sources)
         # panel.mBridge.addSpectralLibraryWidgets(widgets)
         panel.createRelation()
@@ -288,7 +288,7 @@ class SpectralProcessingTests(TestCase):
         speclib = TestObjects.createSpectralLibrary()
         speclib.setName('NewLib')
 
-        slw = SpectralLibraryWidget(speclib=speclib)
+        slw = SpectralLibraryWidget(speclib=speclib, project=project)
 
         panel.addSpectralLibraryWidgets(slw)
 
@@ -342,7 +342,7 @@ class SpectralProcessingTests(TestCase):
             self.assertTrue(SpectralLibraryUtils.addSpectralProfileField(sl1, 'profile2'))
 
         speclib_sources = slw1.spectralLibraries()
-        QgsProject.instance().addMapLayers(speclib_sources, False)
+        project.addMapLayers(speclib_sources, False)
         maskLayer = TestObjects.createMultiMaskExample(nb=25, ns=50, nl=50)
 
         if False:
@@ -350,7 +350,7 @@ class SpectralProcessingTests(TestCase):
         else:
             map_sources = [maskLayer]
 
-        QgsProject.instance().addMapLayers(map_sources, False)
+        project.addMapLayers(map_sources, False)
         canvas.setLayers(map_sources)
         canvas.zoomToFullExtent()
         # re-add destinations

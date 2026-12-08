@@ -354,8 +354,10 @@ class SpectralProcessingTests(TestCase):
         parameters = {'OUTPUT': 'mynewfield'}
         with edit(speclib):
             spw = SpectralProcessingAlgorithmWidget(speclib)
+
             spw.setAlgorithm(algorithmId)
             spw.setParameters(parameters)
+            # self.showGui(spw)
             spw.runAlgorithm(fail_fast=True)
             # slw.showSpectralProcessingWidget(algorithmId=algorithmId)
             # wrapper = spd.processingModelWrapper()

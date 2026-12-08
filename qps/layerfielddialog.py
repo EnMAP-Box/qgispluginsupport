@@ -158,9 +158,9 @@ class FilteredMapLayerProxyModel(QgsMapLayerProxyModel):
                 project = a
                 break
         if project is None:
-            project = QgsProject.instance()
+            project = kwds.get('project', QgsProject.instance())
 
-        super().__init__(project, **kwds)
+        super().__init__(*args, **kwds)
         self.mFilterFunc: Callable = lambda layer: isinstance(layer, QgsMapLayer)
         self.mShowAll = False
         self.mSrcModel = self.sourceLayerModel()
