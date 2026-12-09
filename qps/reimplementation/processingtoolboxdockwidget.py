@@ -433,7 +433,7 @@ class ProcessingToolboxDockWidget(QgsDockWidget):
         for toolboxAction in actions:
 
             if Qgis.versionInt() > 40400:
-                from qgis.gui import QgsProcessingToolboxAction, QgsProcessingActionContext
+                from qgis.gui import QgsProcessingToolboxAction
 
                 if isinstance(toolboxAction, QgsProcessingToolboxAction):
                     action = QAction(toolboxAction.actionName(), menu)
