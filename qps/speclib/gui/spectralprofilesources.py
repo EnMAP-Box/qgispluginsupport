@@ -10,7 +10,6 @@ from typing import Any, Dict, Iterable, Iterator, List, Set, Tuple, Union, Optio
 
 import numpy as np
 from numpy import nan
-
 from qgis.PyQt.QtCore import (
     NULL, QAbstractListModel, QItemSelection, QModelIndex, QObject, QRect, QRectF, QSize,
     QSortFilterProxyModel, Qt, pyqtSignal, QMetaType)
@@ -30,6 +29,7 @@ from qgis.core import QgsProject, QgsMapLayerModel
 from qgis.gui import (
     QgsColorButton, QgsDockWidget, QgsDoubleSpinBox, QgsFieldExpressionWidget, QgsFilterLineEdit,
     QgsMapCanvas)
+
 from .spectrallibrarylistmodel import SpectralLibraryListModel
 from .spectrallibrarywidget import SpectralLibraryWidget
 from .spectralprofilecandidates import SpectralProfileCandidates
@@ -2400,8 +2400,14 @@ class SpectralProfileBridgeViewDelegate(QStyledItemDelegate):
             if isinstance(node, SpectralFeatureGeneratorNode) and index.column() in [0, 1]:
                 w = HTMLComboBox(parent=parent)
                 model = bridge.spectralLibraryModel()
+
                 if not (isinstance(model, SpectralLibraryListModel)):
                     raise AssertionError
+
+                # enforce a filter refresh to show vector layers where
+                # a field has been turned into a spectral profile field
+                # relates to https://github.com/EnMAP-Box/enmap-box/issues/1642
+                model.invalidateRowsFilter()
                 w.setModel(model)
 
             elif isinstance(node, (SpectralProfileGeneratorNode, SpectralProfileSourceNode)) and index.column() == 1:
