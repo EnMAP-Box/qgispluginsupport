@@ -20,7 +20,6 @@ from typing import List
 
 from qgis.PyQt.QtCore import QSize, pyqtSignal
 from qgis.PyQt.QtCore import Qt, QCoreApplication
-from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import QAction, QMenu, QToolButton, QWidget, QVBoxLayout
 from qgis.PyQt.QtWidgets import QToolBar, QWidgetAction
 from qgis.core import QgsApplication, QgsProcessingProvider, QgsSettings, Qgis
@@ -99,7 +98,9 @@ class ProcessingToolboxDockWidget(QgsDockWidget):
     """
     executeAlgorithm = pyqtSignal(str)
 
-    def __init__(self, parent: QWidget = None):
+    def __init__(self,
+                 parent: QWidget = None,
+                 show_provider_actions: bool = False):
         """
         Constructor for QgsProcessingToolboxDockWidget.
 
@@ -111,6 +112,8 @@ class ProcessingToolboxDockWidget(QgsDockWidget):
         self.setAllowedAreas(
             Qt.DockWidgetArea.LeftDockWidgetArea | Qt.DockWidgetArea.RightDockWidgetArea
         )
+
+        self._show_provider_actions = show_provider_actions
 
         # Create central widget
         self.centralWidget = QWidget()
@@ -199,13 +202,14 @@ class ProcessingToolboxDockWidget(QgsDockWidget):
         actionOptions.triggered.connect(onShowOptionsDialog)
 
         self._toolbarActions['__options__'] = [actionOptions]
-
-        self.processingToolbar.addSeparator()
+        if self._show_provider_actions:
+            self.processingToolbar.addSeparator()
         self.processingToolbar.addAction(actionOptions)
 
-        for provider in QgsApplication.processingRegistry().providers():
-            if provider.isActive():
-                self.addProviderActions(provider)
+        if self._show_provider_actions:
+            for provider in QgsApplication.processingRegistry().providers():
+                if provider.isActive():
+                    self.addProviderActions(provider)
 
     def syncProviderButtons(self):
         """
@@ -395,6 +399,9 @@ class ProcessingToolboxDockWidget(QgsDockWidget):
 
         :param provider: Processing provider
         """
+        if not self._show_provider_actions:
+            return
+
         registry = _processing_gui_registry()
         if registry is None:
             return
@@ -424,35 +431,17 @@ class ProcessingToolboxDockWidget(QgsDockWidget):
         new_actions = []
 
         for toolboxAction in actions:
-            aname = aicon = aexecute = None
-            # make backward compatible to QGIS 4.2 and 4.4
-            if hasattr(toolboxAction, 'actionName'):
-                aname = toolboxAction.actionName()
-            elif hasattr(toolboxAction, 'name'):
-                if callable(toolboxAction.name):
-                    aname = toolboxAction.name()
-                else:
-                    aname = toolboxAction.name
 
-            if hasattr(toolboxAction, 'icon'):
-                aicon = toolboxAction.icon()
-            elif hasattr(toolboxAction, 'getIcon'):
-                aicon = toolboxAction.getIcon()
+            if Qgis.versionInt() > 40400:
+                from qgis.gui import QgsProcessingToolboxAction
 
-            if hasattr(toolboxAction, 'trigger'):
-                aexecute = toolboxAction.trigger
-            elif hasattr(toolboxAction, 'execute'):
-                aexecute = toolboxAction.execute
+                if isinstance(toolboxAction, QgsProcessingToolboxAction):
+                    action = QAction(toolboxAction.actionName(), menu)
+                    action.setObjectName(toolboxAction.actionName())
+                    action.triggered.connect(lambda *args, _tba=toolboxAction: self._executeProviderAction(_tba))
 
-            if aexecute is not None and isinstance(aname, str):
-                action = QAction(aname, menu)
-                action.setObjectName(aname)
-                action.setData(self)
-                if isinstance(aicon, QIcon):
-                    action.setIcon(aicon)
-                action.triggered.connect(aexecute)
-                menu.addAction(action)
-                new_actions.append(action)
+                    menu.addAction(action)
+                    new_actions.append(action)
 
         bt.setMenu(menu)
         self._provider_buttons[provider.id()] = bt
@@ -503,8 +492,9 @@ class ProcessingToolboxDockWidget(QgsDockWidget):
         registry = _processing_gui_registry()
         if registry is None:
             return
+        from qgis.gui import QgsProcessingActionContext
 
-        context = registry.createActionContext()
+        context = QgsProcessingActionContext()
         context.setParentWidget(self)
         action.trigger(context)
 
