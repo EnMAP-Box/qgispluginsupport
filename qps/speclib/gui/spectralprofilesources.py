@@ -1842,10 +1842,6 @@ class SpectralProfileBridge(TreeModel):
         return new_features  # , PLOT_STYLES
 
     def spectralLibraryModel(self) -> SpectralLibraryListModel:
-        # enforce update of internal filter to show vector layers, which
-        # recently became a speclib, e.g. because the editor widget was set to SpectralProfile
-        # relates to https://github.com/EnMAP-Box/enmap-box/issues/1642
-        self.mDstModel.invalidateFilter()
         return self.mDstModel
 
     def destinations(self) -> List[QgsVectorLayer]:
@@ -2404,8 +2400,14 @@ class SpectralProfileBridgeViewDelegate(QStyledItemDelegate):
             if isinstance(node, SpectralFeatureGeneratorNode) and index.column() in [0, 1]:
                 w = HTMLComboBox(parent=parent)
                 model = bridge.spectralLibraryModel()
+
                 if not (isinstance(model, SpectralLibraryListModel)):
                     raise AssertionError
+
+                # enforce a filter refresh to show vector layers where
+                # a field has been turned into a spectral profile field
+                # relates to https://github.com/EnMAP-Box/enmap-box/issues/1642
+                model.invalidateRowsFilter()
                 w.setModel(model)
 
             elif isinstance(node, (SpectralProfileGeneratorNode, SpectralProfileSourceNode)) and index.column() == 1:
