@@ -817,8 +817,10 @@ class SpectralProfileFieldFormatter(QgsFieldFormatter):
 class SpectralProfileEditorWidgetFactory(QgsEditorWidgetFactory):
 
     def __init__(self, name: str):
-
-        super(SpectralProfileEditorWidgetFactory, self).__init__(name)
+        super(SpectralProfileEditorWidgetFactory, self).__init__(
+            name,
+            icon=QIcon(':/qps/ui/icons/profile.svg')
+        )
 
         self.mConfigurations = {}
 
