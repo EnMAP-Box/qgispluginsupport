@@ -153,7 +153,7 @@ class QGISMetadataFileWriter(object):
 
         lines.append(self.formatTag('icon', self.mIcon))
         lines.append(self.formatTag('tags', self.mTags))
-        lines.append(self.formatTag('category', self.mRepository))
+        lines.append(self.formatTag('category', self.mCategory))
 
         if self.mHasProcessingProvider:
             lines.append('hasProcessingProvider=yes')
