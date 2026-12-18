@@ -6,7 +6,7 @@ name: qps_latest
 channels:
   - conda-forge
 dependencies:
-  - qgis>=4.00
+  - qgis>=4.2
   - python>=3.12
   - pip
   - pyqtgraph
