@@ -1,12 +1,15 @@
+import os
 # noinspection PyPep8Naming
 import re
 import unittest
 from datetime import datetime
+from pathlib import Path
 from typing import List
 
-import qpstestdata
 from qgis.PyQt.QtCore import QDateTime, Qt, QMetaType
-from qgis.core import edit, QgsFeature, QgsField
+from qgis.core import edit, QgsFeature, QgsField, QgsVectorLayer
+
+import qpstestdata
 from qps.fieldvalueconverter import collect_native_types
 from qps.speclib.core import is_spectral_feature, profile_field_names, is_spectral_library
 from qps.speclib.core.spectralprofile import decodeProfileValueDict, SpectralProfileFileReader, validateProfileValueDict
@@ -25,6 +28,39 @@ class TestSpeclibIO_SpectralProfileReaders(TestCase):
 
     def profileFiles(self) -> List[str]:
         return list(file_search(DIR_TESTDATA, re.compile(r'.*\.(asd|sed|sig)$'), recursive=True))
+
+    def test_read_relative_filenames(self):
+        input_file = qpstestdata.DIR_ECOSIS / 'fresh-leaf-spectra_example.csv'
+        self.assertTrue(input_file.is_file())
+        output_dir = self.createTestOutputDirectory()
+        output_file = output_dir / 'example_import.gpkg'
+
+        cwd = Path(os.getcwd())
+        input_file_r = input_file.relative_to(cwd)
+        output_file_r = output_file.relative_to(cwd)
+        alg = ImportSpectralProfiles()
+        alg.initAlgorithm({})
+
+        par = {alg.P_INPUT: str(input_file_r),
+               alg.P_INPUT_TYPE: 'EcoSIS',
+               alg.P_OUTPUT: str(output_file_r)
+               }
+
+        n_errors = 0
+
+        def onError():
+            nonlocal n_errors
+            n_errors += 1
+
+        context, feedback = self.createProcessingContextFeedback()
+        feedback.errorReported.connect(onError)
+
+        results, success = alg.run(par, context, feedback)
+        self.assertTrue(success, msg=feedback.textLog())
+        self.assertEqual(n_errors, 0)
+        self.assertTrue(output_file.is_file())
+        lyr = QgsVectorLayer(str(output_file))
+        self.assertTrue(is_spectral_library(lyr))
 
     def test_read_svc_de(self):
 
