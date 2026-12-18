@@ -35,7 +35,7 @@ MAX_CSV_SIZE = 5
 
 class CSVWriterFieldValueConverter(QgsVectorFileWriter.FieldValueConverter):
     """
-    A QgsVectorFileWriter.FieldValueConverter to converts SpectralLibrary values into strings
+    A QgsVectorFileWriter.FieldValueConverter to convert SpectralLibrary values into strings for a CSV file
     """
 
     def __init__(self, speclib):

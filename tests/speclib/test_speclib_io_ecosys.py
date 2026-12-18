@@ -1,5 +1,7 @@
 from pathlib import Path
 
+from qgis._core import QgsFeature
+
 from qgis.core import QgsProject
 from qgis.core import QgsVectorLayer
 from qps.speclib.core import is_spectral_feature, is_spectral_library
@@ -18,11 +20,26 @@ start_app()
 
 class TestSpeclibIO_EcoSIS(TestCase):
 
+    def test_format(self):
+
+        path = DIR_ECOSIS / 'minimum_example.csv'
+        self.assertTrue(path.is_file())
+        reader = EcoSISSpectralLibraryReader(path)
+        features = reader.asFeatures()
+        self.assertEqual(len(features), 2)
+        for f in features:
+            self.assertIsInstance(f, QgsFeature)
+            fields = f.fields()
+            self.assertFalse(f.geometry().isNull())
+            self.assertListEqual(['reflectance', 'Name', 'Attribute1', 'x', 'y'], fields.names())
+            self.assertTrue(is_spectral_feature(f))
+
+        s = ""
+
     def test_reading_speed(self):
         path = DIR_ECOSIS / 'fresh-leaf-spectra-to-estimate-leaf-traits-for-california-ecosystems.csv'
 
-        if not path.is_file():
-            return
+        self.assertTrue(path.is_file())
 
         reader = EcoSISSpectralLibraryReader(path)
         _ = reader.asFeatures()

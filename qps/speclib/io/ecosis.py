@@ -33,7 +33,6 @@ from typing import List, Union, Optional
 from qgis.PyQt.QtCore import QUrlQuery
 from qgis.core import QgsFeature, QgsField, QgsFields, QgsGeometry, QgsProcessingFeedback, \
     QgsVectorLayer, QgsFileUtils
-
 from ..core import create_profile_field, is_profile_field
 from ..core.spectralprofile import encodeProfileValueDict, prepareProfileValueDict, ProfileEncoding, \
     SpectralProfileFileReader, SpectralProfileFileWriter, groupBySpectralProperties, decodeProfileValueDict
@@ -209,9 +208,9 @@ class EcoSISSpectralLibraryReader(SpectralProfileFileReader):
             hdr_row = next(reader)
 
             for c in hdr_row:
-                if re.match(r'^(lat|latitude)$', c, re.I):
+                if re.match(r'^(lat|latitude|northing)$', c, re.I):
                     cLat = c
-                if re.match(r'^(lon|longitude)$', c, re.I):
+                if re.match(r'^(lon|longitude|easting)$', c, re.I):
                     cLon = c
         # see https://api.qgis.org/api/classQgsVectorLayer.html#details or
         # https://qgis.org/pyqgis/master/core/QgsVectorLayer.html#delimited-text-file-data-provider-delimitedtext
