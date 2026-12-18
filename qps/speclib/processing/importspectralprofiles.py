@@ -13,6 +13,7 @@ from qgis.core import QgsCoordinateReferenceSystem, QgsEditorWidgetSetup, QgsExp
     QgsProperty, QgsRemappingProxyFeatureSink, QgsRemappingSinkDefinition, QgsVectorFileWriter, QgsVectorLayer, \
     QgsWkbTypes, QgsProcessingParameterEnum
 from qgis.core import QgsProcessingParameterString, QgsProcessingParameterDefinition
+
 from ..core import profile_field_names
 from ..core.spectralprofile import SpectralProfileFileReader
 from ..io.asd import ASDBinaryFile
@@ -85,7 +86,7 @@ def read_profiles(path: Union[str, Path],
             # derive reader from file name
             reader = file_reader(path, **kwds)
         elif isinstance(reader, type) and issubclass(reader, SpectralProfileFileReader):
-            reader = reader(path)
+            reader = reader(path, **kwds)
         elif isinstance(reader, str) and reader in READERS.keys():
             reader = READERS[reader](path, **kwds)
 

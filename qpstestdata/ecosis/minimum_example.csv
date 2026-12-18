@@ -1,0 +1,4 @@
+Name,Attribute1,x,y,wavelength unit,0.3 μm,0.5,0.6
+profile0,"zero,",00,11,nm,,,
+profile1,"one,",11,22,nm,,0.3,0.5
+profile2,"two,",22,33,μm,0.1,0.2,0.3

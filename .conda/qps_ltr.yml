@@ -6,7 +6,7 @@ name: qps_ltr
 channels:
   - conda-forge
 dependencies:
-  - qgis=3.44
+  - qgis>=4.2
   - python>=3.12
   - pip
   - pyqtgraph

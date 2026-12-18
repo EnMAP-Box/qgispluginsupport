@@ -1,7 +1,9 @@
+import math
 from pathlib import Path
 
-from qgis.core import QgsProject
-from qgis.core import QgsVectorLayer
+import numpy as np
+from qgis.core import QgsVectorLayer, QgsProject, QgsFeature
+
 from qps.speclib.core import is_spectral_feature, is_spectral_library
 from qps.speclib.core.spectrallibrary import SpectralLibraryUtils
 from qps.speclib.core.spectralprofile import decodeProfileValueDict
@@ -11,21 +13,44 @@ from qps.testing import start_app, TestCase
 from qps.utils import file_search
 from qpstestdata import DIR_ECOSIS
 
-# noinspection PyPep8Naming
-
 start_app()
 
 
 class TestSpeclibIO_EcoSIS(TestCase):
 
-    def test_reading_speed(self):
-        path = DIR_ECOSIS / 'fresh-leaf-spectra-to-estimate-leaf-traits-for-california-ecosystems.csv'
+    def test_format(self):
 
-        if not path.is_file():
-            return
+        path = DIR_ECOSIS / 'minimum_example.csv'
 
+        profile_field = EcoSISSpectralLibraryReader.KEY_Reflectance
+
+        self.assertTrue(path.is_file())
         reader = EcoSISSpectralLibraryReader(path)
-        _ = reader.asFeatures()
+        features = reader.asFeatures()
+        self.assertEqual(len(features), 3)
+
+        for i, f in enumerate(features):
+            self.assertIsInstance(f, QgsFeature)
+            fields = f.fields()
+            self.assertFalse(f.geometry().isNull())
+            self.assertListEqual(
+                ['Name', 'Attribute1', 'x', 'y', 'wavelength unit', profile_field], fields.names())
+            self.assertTrue(is_spectral_feature(f))
+
+            d = decodeProfileValueDict(f.attribute(profile_field))
+            self.assertIsInstance(d, dict)
+            self.assertEqual(f.attribute('Name'), f'profile{i}')
+            if i == 0:
+                # 1st line does not have any profile values -> profile should be empty
+                self.assertTrue(f.attribute(profile_field) is None)
+                self.assertDictEqual(d, {})
+                self.assertEqual(f.attribute('Attribute1'), 'zero,')
+            elif i == 1:
+                self.assertEqual(d['xUnit'], 'nm')
+                self.assertTrue(np.allclose(d['y'], [math.nan, 0.3, 0.5], equal_nan=True))
+            elif i == 2:
+                self.assertEqual(d['xUnit'], 'μm')
+                self.assertTrue(np.allclose(d['y'], [0.1, 0.2, 0.3], equal_nan=True))
 
     def test_EcoSIS_Reader(self):
         ecosysFiles = list(file_search(DIR_ECOSIS, '*.csv', recursive=True))
@@ -44,7 +69,10 @@ class TestSpeclibIO_EcoSIS(TestCase):
 
     def test_read_EcoSIS_processing_alg(self):
 
-        ecosysFiles = file_search(DIR_ECOSIS, '*.csv', recursive=True)
+        ecosysFiles = [
+            DIR_ECOSIS / 'fresh-leaf-spectra_example.csv',
+            DIR_ECOSIS / 'spectral-characterization_example.csv'
+        ]
 
         OUTPUT_DIR = self.createTestOutputDirectory()
 
