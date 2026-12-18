@@ -26,6 +26,7 @@
 """
 import csv
 import json
+import os
 import re
 from pathlib import Path
 from typing import List, Union, Optional, Tuple
@@ -292,8 +293,12 @@ class EcoSISSpectralLibraryReader(SpectralProfileFileReader):
         for field in wavelength_fields:
             query.addQueryItem('field', f'{field}:double')
 
-        uri = self.path().as_uri() + '?' + query.toString()
-        # uri = path.as_posix()
+        path = self.path()
+        if not path.is_absolute():
+            # resolve relative path to current working directory
+            path = Path(os.getcwd()) / path
+
+        uri = f'{path.as_uri()}?{query.toString()}'
         lyr = QgsVectorLayer(uri, self.path().name, 'delimitedtext')
         if not (lyr.isValid()):
             raise AssertionError(f'Unable to open {uri}')

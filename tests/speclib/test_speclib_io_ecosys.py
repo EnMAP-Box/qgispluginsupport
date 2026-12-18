@@ -1,4 +1,5 @@
 import math
+import os
 from pathlib import Path
 
 import numpy as np
@@ -51,6 +52,14 @@ class TestSpeclibIO_EcoSIS(TestCase):
             elif i == 2:
                 self.assertEqual(d['xUnit'], 'μm')
                 self.assertTrue(np.allclose(d['y'], [0.1, 0.2, 0.3], equal_nan=True))
+
+    def test_relative_filepaths(self):
+        path = DIR_ECOSIS / 'minimum_example.csv'
+        path_r = path.relative_to(os.getcwd())
+        self.assertTrue(path_r.is_file())
+        reader = EcoSISSpectralLibraryReader(path_r)
+        features = reader.asFeatures()
+        self.assertEqual(len(features), 3)
 
     def test_EcoSIS_Reader(self):
         ecosysFiles = list(file_search(DIR_ECOSIS, '*.csv', recursive=True))
