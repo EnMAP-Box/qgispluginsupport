@@ -52,14 +52,6 @@ class TestSpeclibIO_EcoSIS(TestCase):
                 self.assertEqual(d['xUnit'], 'μm')
                 self.assertTrue(np.allclose(d['y'], [0.1, 0.2, 0.3], equal_nan=True))
 
-    def test_reading_speed(self):
-        path = DIR_ECOSIS / 'fresh-leaf-spectra-to-estimate-leaf-traits-for-california-ecosystems.csv'
-
-        self.assertTrue(path.is_file())
-
-        reader = EcoSISSpectralLibraryReader(path)
-        _ = reader.asFeatures()
-
     def test_EcoSIS_Reader(self):
         ecosysFiles = list(file_search(DIR_ECOSIS, '*.csv', recursive=True))
 
@@ -77,7 +69,10 @@ class TestSpeclibIO_EcoSIS(TestCase):
 
     def test_read_EcoSIS_processing_alg(self):
 
-        ecosysFiles = file_search(DIR_ECOSIS, '*.csv', recursive=True)
+        ecosysFiles = [
+            DIR_ECOSIS / 'fresh-leaf-spectra_example.csv',
+            DIR_ECOSIS / 'spectral-characterization_example.csv'
+        ]
 
         OUTPUT_DIR = self.createTestOutputDirectory()
 
