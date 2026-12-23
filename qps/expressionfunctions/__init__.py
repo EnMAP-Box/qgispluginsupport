@@ -8,12 +8,14 @@ from .spectral_data import SpectralData
 from .spectral_encoding import SpectralEncoding
 from .spectral_math import SpectralMath
 from .static_expression_function import StaticExpressionFunction
+from .value_color import ValueColor
 
 __all__ = [
     'Format_Py',
     'SpectralEncoding',
     'ReadSpectralProfile',
     'StaticExpressionFunction',
+    'ValueColor',
     'RasterArray',
     'RasterProfile',
     'SpectralData',
