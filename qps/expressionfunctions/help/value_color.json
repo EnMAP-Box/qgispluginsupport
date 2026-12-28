@@ -1,0 +1,24 @@
+{
+  "name": "value_color",
+  "description": "Returns a repeatable color name in #rrggbb format. Equal values get the same color for a given background. Different values can share a color.",
+  "arguments": [
+    {
+      "arg": "value",
+      "description": "Any expression value, including NULL, an array or a map."
+    },
+    {
+      "arg": "background",
+      "description": "Optional background color. The result is lightened or darkened as needed for a contrast ratio of at least 4.5 to 1 against its RGB components. Omit or pass NULL for the original color."
+    }
+  ],
+  "examples": [
+    {
+      "expression": "value_color('forest')",
+      "returns": "'#a6586e'"
+    },
+    {
+      "expression": "value_color('forest', color_rgb(1, 2, 3))",
+      "returns": "'#a95f74'"
+    }
+  ]
+}
