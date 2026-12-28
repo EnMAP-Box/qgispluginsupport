@@ -9,15 +9,15 @@ import numpy as np
 from pyqtgraph import (LegendItem, mkBrush, mkPen, PlotCurveItem, PlotDataItem, ScatterPlotItem,
                        SpotItem, FillBetweenItem, SignalProxy)
 from pyqtgraph.GraphicsScene.mouseEvents import HoverEvent, MouseClickEvent
-
 from qgis.PyQt.QtCore import QRectF, QMetaObject, QObject
-from qgis.PyQt.QtCore import pyqtSignal, QModelIndex, QSortFilterProxyModel, Qt
+from qgis.PyQt.QtCore import pyqtSignal, pyqtSlot, QModelIndex, QSortFilterProxyModel, Qt
 from qgis.PyQt.QtGui import QColor, QStandardItem, QStandardItemModel
 from qgis.PyQt.QtWidgets import QGraphicsSceneMouseEvent
 from qgis.core import QgsExpression, QgsExpressionContext, QgsExpressionContextScope, QgsExpressionContextUtils, \
     QgsFeature, QgsFeatureRenderer, QgsFeatureRequest, QgsField, QgsMarkerSymbol, QgsProject, QgsProperty, \
     QgsRenderContext, QgsSingleSymbolRenderer, QgsSymbol, QgsVectorLayer, QgsVectorLayerCache
 from qgis.core import QgsSymbolRenderContext
+
 from .spectrallibraryplotitems import SpectralProfilePlotItem, SpectralViewBox
 from .spectrallibraryplotmodelitems import lists_to_numpy_array
 from .spectralprofilecandidates import CUSTOM_PROPERTY_CANDIDATE_FIDs, SpectralProfileCandidates
@@ -170,7 +170,7 @@ class SpectralProfilePlotModel(QStandardItemModel):
 
         self.mErrors: Set[str] = set()
 
-        self.mSignalProxies: Dict[str, List[SignalProxy]] = dict()
+        self.mSignalProxies: Dict[str, List[Union[SignalProxy, QMetaObject.Connection]]] = dict()
         self.mModelItems: Set[PropertyItemGroup] = set()
 
         self.mProject: Optional[QgsProject] = None
@@ -713,14 +713,8 @@ class SpectralProfilePlotModel(QStandardItemModel):
         """
         Can be used to deregister signals and disconnect slots.
         """
-        for proxies in self.mSignalProxies.values():
-            for proxy in proxies:
-                if isinstance(proxy, SignalProxy):
-                    proxy.disconnect()
-                elif isinstance(proxy, QMetaObject.Connection):
-                    QObject.disconnect(proxy)
-
-        self.mSignalProxies.clear()
+        for lid in list(self.mSignalProxies):
+            self.disconnectSpeclibSignals(lid)
         SpectralProfileCandidates.SHARED_SIGNALS.candidatesChanged.disconnect(self.onCandidatesChanged)
 
     def __len__(self) -> int:
@@ -1911,15 +1905,8 @@ class SpectralProfilePlotModel(QStandardItemModel):
 
             ]
 
-            # add signals that required a immediate response
-
-            conn = speclib.updatedFields.connect(self.onSpeclibFieldsUpdated)
-            proxies.append(conn)
-            fid = speclib.id()
-            conn = speclib.willBeDeleted.connect(
-                lambda *args, _w=self, _fid=fid: _w.disconnectSpeclibSignals(_fid))
-            proxies.append(conn)
-
+            proxies.append(speclib.updatedFields.connect(self.onSpeclibFieldsUpdated))
+            proxies.append(speclib.willBeDeleted.connect(self._onSpeclibWillBeDeleted))
             self.mSignalProxies[speclib.id()] = proxies
 
         # speclib.attributeValueChanged.connect(self.onSpeclibAttributeValueChanged)
@@ -1933,26 +1920,23 @@ class SpectralProfilePlotModel(QStandardItemModel):
         # speclib.selectionChanged.connect(self.onSpeclibSelectionChanged)
         # speclib.styleChanged.connect(self.onSpeclibStyleChanged)
 
-        # speclib.willBeDeleted.connect(lambda *args, sl=speclib: self.disconnectSpeclibSignals(sl))
+    @pyqtSlot()
+    def _onSpeclibWillBeDeleted(self):
+        # Cyclic garbage collection can clear Python attributes before Qt destroys the model.
+        if hasattr(self, 'mSignalProxies'):
+            self.disconnectSpeclibSignals(self.sender())
 
     def disconnectSpeclibSignals(self, speclib: Union[str, QgsVectorLayer]):
+        lid = speclib.id() if isinstance(speclib, QgsVectorLayer) else speclib
 
-        if isinstance(speclib, QgsVectorLayer):
-            lid = speclib.id()
-        else:
-            lid = speclib
-
-        try:
-            if lid in self.mSignalProxies:
-                for proxy in self.mSignalProxies[lid]:
-                    if hasattr(proxy, 'disconnect'):
-                        proxy.disconnect()
-                del self.mSignalProxies[lid]
-        except (AttributeError, RuntimeError) as ex:
-            warnings.warn(f'SpectralProfilePlotModel.disconnectSpeclibSignals for layer id:  {lid} raised:\n{ex}')
-
-            # C++ object has been deleted, ignore
-            pass
+        for proxy in self.mSignalProxies.pop(lid, []):
+            try:
+                if isinstance(proxy, QMetaObject.Connection):
+                    QObject.disconnect(proxy)
+                else:
+                    proxy.disconnect()
+            except (AttributeError, RuntimeError) as ex:
+                warnings.warn(f'SpectralProfilePlotModel.disconnectSpeclibSignals for layer id:  {lid} raised:\n{ex}')
 
     def onItemChanged(self, item: QStandardItem, *args):
         """

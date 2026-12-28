@@ -7,6 +7,7 @@ import numpy as np
 from osgeo import gdal
 from pyqtgraph import InfiniteLine
 
+from qgis.PyQt import sip
 from qgis.PyQt.QtCore import QEvent, QPointF, Qt, QMetaType
 from qgis.PyQt.QtGui import QColor, QMouseEvent, QPen
 from qgis.PyQt.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
@@ -495,6 +496,30 @@ class TestSpeclibPlotting(TestCase):
         self.assertListEqual(data['x'], x)
         self.assertListEqual(data['y'], y2)
         slw.project().removeAllMapLayers()
+
+    def test_plot_model_layer_signal_cleanup(self):
+        model = SpectralProfilePlotModel()
+        layer = TestObjects.createSpectralLibrary(n=2)
+        lid = layer.id()
+        receivers = layer.receivers(layer.willBeDeleted)
+
+        model.connectSpeclibSignals(layer)
+        model.disconnectSpeclibSignals(lid)
+        self.assertEqual(layer.receivers(layer.willBeDeleted), receivers)
+
+        model.connectSpeclibSignals(layer)
+        sip.delete(layer)
+        self.assertNotIn(lid, model.mSignalProxies)
+
+    def test_plot_model_deleted_before_layer(self):
+        model = SpectralProfilePlotModel()
+        layer = TestObjects.createSpectralLibrary(n=2)
+        receivers = layer.receivers(layer.willBeDeleted)
+        model.connectSpeclibSignals(layer)
+        self.assertEqual(layer.receivers(layer.willBeDeleted), receivers + 1)
+
+        sip.delete(model)
+        self.assertEqual(layer.receivers(layer.willBeDeleted), receivers)
 
     def test_SpectralProfilePlotModel_add_current_profiles(self):
 
