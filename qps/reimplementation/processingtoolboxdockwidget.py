@@ -509,7 +509,8 @@ class ProcessingToolboxDockWidget(QgsDockWidget):
         )
 
         settings = QgsSettings()
-        if settings.value("Processing/Configuration/SHOW_ALGORITHMS_KNOWN_ISSUES", False, type=bool):
+        if settings.value(
+            "Processing/Configuration/SHOW_ALGORITHMS_KNOWN_ISSUES", False, type=bool):  # pragma: allowlist secret
             if QGIS_VERSION_INT >= 44000:
                 filters |= QgsProcessingToolboxProxyModel.Filter.FilterShowKnownIssues
             else:
